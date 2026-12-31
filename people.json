@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "name": "releaser 1",
+    "id": "QUK5J_glEUBw31UojOFlXk34ncc",
+    "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGKj1Ory2skJBtCPFmLAC1AAveQ5ez2+CEwnXZ780mJLqjwu0GKoHNP72Ko0cDNgSAcI9WWMKtuF69OA7rk/rBQ==",
+    "may": ["read", "release", "go-on"]
+  }
+]
