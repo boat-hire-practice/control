@@ -1,15 +1,5 @@
 {
- "asks": [
-  {
-   "about": {
-    "order": "late-fee"
-   },
-   "id": "d6f6ecfdc3defe56524c974df0a5595e",
-   "kind": "read",
-   "number": "ad4c09fd2c6c94bdcdd23128a767c0ba1b2e53976d944528ee4199d1525e089f",
-   "until": 1798825697
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "deposit": {
@@ -19,8 +9,8 @@
   },
   "late-fee": {
    "failed": 2,
-   "status": "read",
-   "why": "READ FIRST  tests/test_late.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_late.py: new or changed here: unittest.mock (line 29)\nREAD FIRST  commit 3162fde (message): carries extra data: gpgsig"
+   "status": "open",
+   "why": ""
   }
  },
  "running": false,
