@@ -1,15 +1,5 @@
 {
- "asks": [
-  {
-   "about": {
-    "order": "late-fee"
-   },
-   "id": "648955dbb7c29b186137a3d3dfe310a9",
-   "kind": "release",
-   "number": "ad4c09fd2c6c94bdcdd23128a767c0ba1b2e53976d944528ee4199d1525e089f",
-   "until": 1798826765
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "deposit": {
@@ -19,10 +9,10 @@
   },
   "late-fee": {
    "failed": 2,
-   "status": "release",
+   "status": "uploading",
    "why": ""
   }
  },
- "running": false,
+ "running": true,
  "stopped": false
 }
