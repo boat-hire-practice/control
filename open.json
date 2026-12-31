@@ -14,7 +14,7 @@
  "orders": {
   "deposit": {
    "failed": 0,
-   "status": "uploading",
+   "status": "done",
    "why": ""
   },
   "late-fee": {
@@ -23,6 +23,6 @@
    "why": "READ FIRST  commit 2180d93 (message): carries extra data: gpgsig"
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
