@@ -1,0 +1,18 @@
+{
+ "asks": [],
+ "notices": [],
+ "orders": {
+  "deposit": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
+  },
+  "late-fee": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
+  }
+ },
+ "running": false,
+ "stopped": false
+}
