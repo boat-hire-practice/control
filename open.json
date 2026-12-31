@@ -9,10 +9,10 @@
   },
   "late-fee": {
    "failed": 0,
-   "status": "open",
+   "status": "review",
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
