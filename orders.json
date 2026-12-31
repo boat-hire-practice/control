@@ -1,10 +1,13 @@
 {
  "deposit": {
   "again": 0,
-  "at": 1798731156,
+  "at": 1798736870,
+  "commit": "3631f15cfe14359d134e0bb28b22093db0ac559c",
   "failed": 0,
-  "status": "open",
-  "why": ""
+  "number": "8a8b4e90e1e418d0a11ee5d6942157feb577d0761ad12f97c3becb512669c382",
+  "places": "e6bfa11044c5f87d0169cc50597a4ebae57933b0f12bc35f11b4aa836ddfd200",
+  "status": "read",
+  "why": "READ FIRST  commit 3631f15 (message): carries extra data: gpgsig"
  },
  "late-fee": {
   "again": 0,
