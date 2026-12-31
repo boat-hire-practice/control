@@ -89,6 +89,7 @@ input:not([type=checkbox]) { margin-bottom: 1rem; }
 #orders-box { margin-top: 2.5rem; } #orders { margin: 0; padding: 0; list-style: none; } #orders li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--quiet); } #orders span { color: var(--soft); }
 #orders [data-status=done] span { color: var(--good); } #orders :is([data-status=read], [data-status=release], [data-status=person]) span { color: var(--light); } #orders [data-status=stopped] span { color: var(--bad); }
 @media (max-width: 34rem) { #files pre { font-size: .75rem; } }
+#last { margin: 1rem 0 0; color: var(--soft); font-size: .9375rem; } #last:empty { display: none; }
 footer { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-block: 1.5rem 3rem; font-size: .9375rem; } footer a { padding-block: .5rem; } #stop { margin-left: auto; color: var(--bad); font-weight: 600; }
 .narrow { max-width: 72rem; } .narrow > * { max-width: 36rem; } #setup { margin-top: 1.75rem; } #result { margin-top: 1.5rem; } #result h2 { font-size: 1.125rem; }
 

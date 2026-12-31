@@ -80,6 +80,6 @@ class Records:
             v = self.view(); result = what(v); v.list_open()
             wanted = {n: None if c is None else ("100644", c) for n, c in v.new.items() if (n in v.there if c is None else n not in v.there or v.text(n) != c)}
             if not wanted: return result
-            try: self.repo.commit(BRANCH, v.at, wanted, message); return result
+            try: self.repo.commit(BRANCH, v.at, wanted, f"{message}\n\n{secrets.token_hex(16)}"); return result      # two machines that write the same in the same second would otherwise make one and the same commit, and both would believe they were first
             except Conflict: time.sleep(0.2 * 2**min(turn, 4) * (0.5 + secrets.randbelow(100) / 100))
         raise RuntimeError("the notes couldn't be written")

@@ -54,11 +54,18 @@ def config(folder=CONTROL):
     if c["origin"] != c["origin"].lower() or c["rp"] != c["rp"].lower(): raise ValueError("origin and rp must be written in small letters, as a browser does")
     return c
 def orders(folder=CONTROL):
-    out = {}
+    """All orders, or a ValueError in our own words: an order that nobody can carry out must be noticed, not wait for ever."""
+    out, stages = {}, config(folder)["stages"]
     for f in sorted((Path(folder) / "orders").glob("*.json")):
-        o = json.loads(f.read_text())
-        if not (ORDER.fullmatch(f.stem) and ORDER.fullmatch(o["stage"])) or "examples" in o: raise ValueError(f"the order {f.name} has no proper name or stage, or shows its hidden examples")
+        try: o = json.loads(f.read_text())
+        except (ValueError, RecursionError): raise ValueError(f"the order {f.name} can't be read") from None
+        if not isinstance(o, dict) or not ORDER.fullmatch(f.stem) or not ORDER.fullmatch(str(o.get("stage"))) or "examples" in o: raise ValueError(f"the order {f.name} has no proper name or stage, or shows its hidden examples")
+        if o["stage"] not in stages: raise ValueError(f"the order {f.name} names a stage that the settings don't know")
         out[f.stem] = o
+    left = set(out)                                              # what can never be finished: an order that waits for an unknown one, for itself or for a later stage
+    while ready := {n for n in left if not set(out[n].get("after", [])) & left and set(out[n].get("after", [])) <= set(out)}: left -= ready
+    late = {n for n, o in out.items() for m in o.get("after", []) if m in out and stages.index(out[m]["stage"]) > stages.index(o["stage"])}
+    if bad := sorted(left | late): raise ValueError(f"the order {bad[0]} waits for an order that is missing or comes later")
     return out
 def program(folder=CONTROL):
     """The number of the control side itself. A version that an older program checked is checked again."""

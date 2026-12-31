@@ -36,3 +36,6 @@ jobs:
         with: { client-id: "${{ vars.UPLOADER_ID }}", private-key: "${{ secrets.UPLOADER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "${{ vars.TARGET }}", permission-contents: write, permission-pull-requests: write }
       - env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_TARGET: "${{ steps.uploader.outputs.token }}" }
         run: python3 -B -m chain upload
+      - if: failure() && steps.uploader.outcome != 'success'      # nobody may wait for an answer that never comes
+        env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ github.event.issue.number }}" }
+        run: gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "Nothing was uploaded. The machine for the upload got no key, so the lead has to look at this run. The version still waits, and this answer can be used again."

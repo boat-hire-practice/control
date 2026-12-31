@@ -70,13 +70,25 @@ async function ordered(name) {
   try { const r = await fetch(`${config.api ?? "https://api.github.com"}/repos/${config.control}/contents/orders/${name}.json?ref=main`, { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store", credentials: "omit", redirect: "error" }), o = r.ok ? await r.json() : {}; return typeof o.title === "string" && typeof o.text === "string" ? o : null; } catch { return null; }
 }
 
+/** When the last check ran and how it ended. A chain that stands still must not look like a quiet one. [words, is it bad?] */
+async function last() {
+  try {
+    const r = await fetch(`${config.api ?? "https://api.github.com"}/repos/${config.control}/actions/workflows/check.yml/runs?branch=main&per_page=5`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store", credentials: "omit", redirect: "error" });
+    if (!r.ok) throw Error(); const run = (await r.json()).workflow_runs.find(x => x.status === "completed"); if (!run) return ["No check has run yet.", false];
+    const at = Date.parse(run.updated_at), when = new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    if (run.conclusion !== "success") return [`The last check (${when}) broke off. Until this is repaired, nothing new arrives here.`, true];
+    if (run.event === "schedule" && Date.now() - at > 3600000) return [`No check has run since ${when}. Until this is repaired, nothing new arrives here.`, true];
+    return [`Last check: ${when}`, false];
+  } catch { return ["When the last check ran can't be seen at the moment.", false]; }
+}
+
 async function start(before = "") {
   if (top !== self) throw Error("This page doesn't work inside another page.");
   config = await (await fetch("config.json", { cache: "no-store" })).json(); $("stop").href = issue("stop", "Stop everything.");
-  const open = await get("open.json"), n = open.asks.length; looked = Date.now();
+  const [open, [ran, bad]] = await Promise.all([get("open.json"), last()]), n = open.asks.length, notices = [...(bad ? [ran] : []), ...(open.notices ?? [])]; looked = Date.now();
   $("state").textContent = before + (open.stopped ? "Everything is stopped. " : "") + (n ? `${n} ${n === 1 ? "question waits" : "questions wait"} for you.` : "Nothing waits for you.") + (open.running ? " A run is at work." : "");
   document.body.dataset.state = open.stopped ? "stopped" : n ? "waiting" : "calm";
-  $("notices").replaceChildren(...(open.notices ?? []).map(t => make("li", t))); $("notices").hidden = !open.notices?.length;
+  $("notices").replaceChildren(...notices.map(t => make("li", t))); $("notices").hidden = !notices.length; $("last").textContent = bad ? "" : ran;
   $("list").replaceChildren(...open.asks.map(a => { const b = make("button", undefined, "ask"); b.type = "button"; b.append(make("strong", KINDS[a.kind][0]), make("span", a.about.order ?? a.about.what), make("small", `until ${until(a)}`)); b.onclick = () => show(a, b); return b; }));
   const orders = Object.entries(open.orders ?? {}); $("orders").replaceChildren(...orders.map(([name, o]) => { const e = make("li"); e.dataset.status = o.status; e.append(make("strong", name), " ", make("span", STATUS[o.status] ?? o.status)); return e; })); $("orders-box").hidden = !orders.length;
   $("list").hidden = $("question").hidden = true; if (n !== 1) $("list").hidden = false; else { show(open.asks[0], $("list").firstChild, true); }      // a single question needs no choice

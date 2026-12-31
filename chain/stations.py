@@ -22,10 +22,13 @@ class Chain:
         """tokens: {"control": ..., "messenger": ..., "target": ...}; every job gets only what it needs, mostly nothing."""
         self.control, self.c = Path(control), settings or config(control); api = self.c.get("api", API); self.way = "https" if self.c["git"].startswith("https://") else "file"
         repo = lambda name, key: Repo(self.c[name], tokens.get(key, ""), api)
-        self.notes, self.orders = repo("control", "control"), orders(control); self.records = Records(self.notes)
+        self.notes = repo("control", "control"); self.records = Records(self.notes)
         self.workshop, self.reviews, self.target = repo("workshop", "messenger"), repo("review", "messenger"), repo("target", "target")
         self.look_workshop, self.look_target = repo("workshop", "control"), repo("target", "control")      # only for reading
         self.lock_paths, self.lock_protected, self.lock_ordinary, self.lock_readable = check.lock_paths, check.lock_protected, check.lock_ordinary, check.lock_readable
+
+    @functools.cached_property
+    def orders(self): return orders(self.control)                # read only when needed, so the emergency stop works even if an order file is broken
 
     # ---- stops that count at every station
     def lock_stop(self, v):
@@ -183,6 +186,9 @@ class Chain:
 
     def messages(self):
         """All of it, one after the other. If one part doesn't work, the others go on, and what doesn't work appears on the release page. Gives what didn't work."""
+        try: self.orders
+        except ValueError as e:
+            said = f"Nothing new is checked: {e}. The order file has to be repaired."; self.records.change(lambda v: v.put("notices.json", {said: 0}), "notices"); return [said]      # 0: it is shown at once
         bad, now = [], functools.cache(self.records.view)         # read once, after the questions, for both that follow; if that fails, the second one tries it again
         for step, what in ((self.verdicts, "The answers of the reviewer can't be read."), (self.questions, "The questions can't be renewed."), (lambda: self.post_orders(now()), "The orders can't be brought to the builders."), (lambda: self.post_versions(now()), "The versions to review can't be brought to the reviewer.")):
             try: step()
@@ -343,7 +349,7 @@ class Chain:
         if what != "everything":
             self.lock_stop(v); o = v.order(what); path = f"seen/{what}/{o.get('commit')}.json"
             # the same delivery again only if the fault wasn't its own, or if the checker has changed since; otherwise a new one is needed
-            if o["status"] == "person" and v.has(path) and (o.get("redo") or v.get(path).get("program") != program(self.control)): v.drop(path)
+            if o["status"] in ("person", "stopped") and v.has(path) and (o.get("redo") or v.get(path).get("program") != program(self.control)): v.drop(path)
             v.note(what, status="open", failed=0, again=0, broke={}, redo=False); return
         left, name = v.get("check.json"), (v.get("upload.json") or {}).get("order")
         if name and not upload: raise Refused("the upload has to be finished first")
