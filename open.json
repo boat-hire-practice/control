@@ -9,8 +9,8 @@
   },
   "late-fee": {
    "failed": 0,
-   "status": "review",
-   "why": ""
+   "status": "open",
+   "why": "the line or the checker has changed: it is checked again by itself"
   }
  },
  "running": false,
