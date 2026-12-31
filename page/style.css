@@ -14,9 +14,10 @@ article:focus { outline: none; }
 header { position: relative; height: 144px; overflow: hidden; }
 .scene { position: absolute; inset: 0; }
 .top, main, footer { width: 100%; max-width: 72rem; margin: 0 auto; padding-inline: 1rem; }
-.top { position: relative; height: 100%; padding-top: 30px; }
+.top { position: relative; height: 100%; padding-top: 22px; }
 h1 { margin: 0; line-height: 0; }
 .top p { margin: .35rem 0 0; max-width: calc(100% - 92px); font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+[data-state=calm] .top p { max-width: 100%; }
 .sun { position: absolute; top: 0; right: 1rem; }
 .disc { transform: translateY(27px); transition: transform 1s steps(12); }
 .up { fill: var(--light); } .mid { fill: var(--gold); } .low { fill: #ff9a3d; } .hole { fill: var(--night); }
@@ -42,6 +43,8 @@ h3 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 700; }
 .ask[aria-current] { --edge: var(--gold); }
 
 #question .px { display: none; } #question[data-kind=release] .release, #question[data-kind=read] .read, #question[data-kind=go-on] .go-on, #hand-in .px { display: block; }
+#ordered { margin: 0 0 .5rem; } #ordered summary { padding: 0 0 .25rem; font-size: 1.0625rem; } #ordered p { margin: .25rem 0 .75rem; max-width: 60ch; color: var(--soft); overflow-wrap: anywhere; }
+.index { margin: 0 0 1.25rem; padding: 0; list-style: none; } .index li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--quiet); overflow-wrap: anywhere; } .index small { flex: none; color: var(--soft); font-size: .875rem; }
 #meaning { margin: 0 0 1.25rem; text-wrap: pretty; max-width: 60ch; color: var(--soft); }
 
 /* the way of a version: filled is behind it, gold is this decision */
@@ -53,7 +56,7 @@ h3 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 700; }
 #facts { margin: 0 0 1.5rem; display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: start; gap: 0 1.75rem; } #facts:empty { display: none; } dt { color: var(--soft); font-size: .8125rem; } dd { margin: 0; font-weight: 600; white-space: nowrap; }
 
 #places-box { margin-bottom: 1.5rem; } [data-kind=read] #places-box { --edge: var(--gold); } #review-box { --edge: var(--good); margin-bottom: 1.5rem; } #review { margin: 0; overflow-wrap: anywhere; }
-#places { margin: 0; padding: 0; list-style: none; } #places li { overflow-wrap: anywhere; line-height: 1.4; } #places li + li { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--quiet); } #places small { display: block; margin-top: .15rem; font-size: .9375rem; color: var(--soft); }
+#places { margin: 0; padding: 0; list-style: none; } #places li { overflow-wrap: anywhere; line-height: 1.4; } #places li + li { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--quiet); } #places code { display: block; margin: .4rem 0 .3rem; padding: .35rem .6rem; background: var(--new); font: .8125rem/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; } #places small { display: block; margin-top: .15rem; font-size: .9375rem; color: var(--soft); }
 
 summary { padding: .75rem 0; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
 #files details { margin-bottom: 1rem; scroll-margin-top: 1rem; } #files summary { position: sticky; top: 0; z-index: 1; padding-block: .6rem; background: var(--night); }
