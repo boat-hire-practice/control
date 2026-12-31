@@ -40,11 +40,12 @@ BAD = []
 
 
 def must(right, what, method, repo, path, body=None):
-    """right: "key" if the key itself must be refused (403 or 404), "rule" if a rule of the repository must refuse it, in GitHub's own words.
+    """right: "key" if the key itself must be refused (403 or 404), "rule" if a rule of the repository must refuse it, in GitHub's own words
+    (GitHub never lets anybody delete the default branch and says so before it looks at the rules).
     Any other refusal, for example of a malformed question, shows nothing and counts as BAD."""
     code, said = call(method, repo, path, body); done = 200 <= code < 300
     words = "" if done else " ".join([str(said.get("message", "")), *(str(e.get("message", e)) if isinstance(e, dict) else str(e) for e in said.get("errors") or [])])
-    show(not done and (code in (403, 404) if right == "key" else "rule" in words.lower() or "protected" in words.lower()), what, f"{method} {repo.split('/')[1]}/{path.split('?')[0]}", code, words)
+    show(not done and (code in (403, 404) if right == "key" else any(w in words.lower() for w in ("rule", "protected", "cannot delete the default branch"))), what, f"{method} {repo.split('/')[1]}/{path.split('?')[0]}", code, words)
 def show(ok, what, where, code, words=""):
     print(f"{'ok ' if ok else 'BAD'} | {what} | {where} | {code} | {' '.join(words.split())[:260]}")
     if not ok: BAD.append(what)
