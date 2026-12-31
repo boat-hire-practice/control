@@ -114,7 +114,7 @@ class Check:
         number = number_of(job["order"], job["line"], old, new); self.lock_places(); self.lock_read(job, number)      # up to here nothing of the delivery has run
         self.lock_old_tests(old, new); self.lock_new_tests(new); self.lock_examples(job["order"], new, job["done"]); return number
 
-    def lock_room(self): n = self.room.prove(); print(f"the closed room proved itself: {n} ways out tried", flush=True)
+    def lock_room(self): print(f"the closed room proved itself, these ways out were tried: {', '.join(self.room.prove())}", flush=True)      # names, no number: GitHub blackens every number that is also a line of a secret
     def lock_has_examples(self, order):
         """Only what is compared outside the closed room can't be forged in it. So no order goes on without its own hidden examples."""
         if not self.hidden.get(order): raise Person("this order has no hidden examples: write them first and enter their new number in the settings")

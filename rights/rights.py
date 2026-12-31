@@ -40,12 +40,12 @@ BAD = []
 
 
 def must(right, what, method, repo, path, body=None):
-    """right: "key" if the key itself must be refused (403 or 404), "rule" if a rule of the repository must refuse it, in GitHub's own words
+    """right: "key" if the key itself must be refused (403 or 404), "own" if GitHub refuses that anybody approves their own request, "rule" if a rule of the repository must refuse it, in GitHub's own words
     (GitHub never lets anybody delete the default branch and says so before it looks at the rules).
     Any other refusal, for example of a malformed question, shows nothing and counts as BAD."""
     code, said = call(method, repo, path, body); done = 200 <= code < 300
     words = "" if done else " ".join([str(said.get("message", "")), *(str(e.get("message", e)) if isinstance(e, dict) else str(e) for e in said.get("errors") or [])])
-    show(not done and (code in (403, 404) if right == "key" else any(w in words.lower() for w in ("rule", "protected", "cannot delete the default branch"))), what, f"{method} {repo.split('/')[1]}/{path.split('?')[0]}", code, words)
+    show(not done and (code in (403, 404) if right == "key" else "approve your own" in words.lower() if right == "own" else any(w in words.lower() for w in ("rule", "protected", "cannot delete the default branch"))), what, f"{method} {repo.split('/')[1]}/{path.split('?')[0]}", code, words)
 def show(ok, what, where, code, words=""):
     print(f"{'ok ' if ok else 'BAD'} | {what} | {where} | {code} | {' '.join(words.split())[:260]}")
     if not ok: BAD.append(what)
@@ -82,6 +82,11 @@ def uploader():
     code, flow = commit(TARGET, at, ".github/workflows/rights-trial.yml", "on: workflow_dispatch\njobs: {}\n")
     if flow: must("key", "uploader, target: bring a workflow into a stage", "POST", TARGET, "git/refs", {"ref": "refs/heads/stage/rights-trial", "sha": flow})
     else: show(True, "uploader, target: lay down a commit with a workflow", "POST boat-hire/git/trees", code)
+    for branch in [r["ref"].removeprefix("refs/heads/") for r in call("GET", TARGET, "git/matching-refs/heads/stage/")[1]]:
+        must("rule", f"uploader, target: take {branch} back by force", "PATCH", TARGET, f"git/refs/heads/{branch}", {"sha": at, "force": True}); must("rule", f"uploader, target: delete {branch}", "DELETE", TARGET, f"git/refs/heads/{branch}")
+    for request in call("GET", TARGET, "pulls?state=open&base=main")[1]:
+        must("rule", f"uploader, target: merge pull request {request['number']} without an approval", "PUT", TARGET, f"pulls/{request['number']}/merge", {"merge_method": "merge"})
+        must("own", f"uploader, target: approve its own pull request {request['number']}", "POST", TARGET, f"pulls/{request['number']}/reviews", {"event": "APPROVE"})
     foreign(CONTROL, "main", "uploader, control"); foreign(CONTROL, "records", "uploader, records"); foreign(WORKSHOP, "main", "uploader, workshop"); foreign(REVIEW, "main", "uploader, review")
 def messenger():
     at = head(WORKSHOP, "main"); code, new = commit(WORKSHOP, at)

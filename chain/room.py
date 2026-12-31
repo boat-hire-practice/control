@@ -54,7 +54,7 @@ class Room:
         out.unlink(); return (why or job.returncode), said
 
     def prove(self):
-        """A program of our own tries to get out. If it succeeds only once inside, or doesn't succeed outside, nothing is checked."""
+        """A program of our own tries to get out. If it succeeds only once inside, or doesn't succeed outside, nothing is checked. Gives the names of the ways it tried."""
         f, word = self.lay_out({"probe.py": ("100644", (HERE / "probe.py").read_bytes())}), secrets.token_hex(16)
         key = self.folder / "invented-key.txt"; key.write_text("invented"); ear = socket.create_server(("127.0.0.1", 0))
         how = lambda name: json.dumps({"word": word, "key": str(key), "out": str(self.folder / name), "port": ear.getsockname()[1], "folder": str(self.folder), "pid": os.getpid()}).encode()
@@ -67,4 +67,4 @@ class Room:
         if a["word"] != word or b["got_out"] != b["tried"] or a["tried"] != b["tried"]: raise Refused("the closed room can't prove itself")
         harmless = {"start_a_program"} if self.linux else set()  # inside the container it ends with it
         if (got := set(a["got_out"]) - harmless) or (self.folder / "written-inside").exists(): raise Refused(f"the room isn't closed: {', '.join(sorted(got))}")
-        return len(a["tried"])
+        return a["tried"]
