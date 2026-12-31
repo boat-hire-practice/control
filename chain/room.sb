@@ -1,0 +1,10 @@
+(version 1)
+; The closed room of the model: a delivered program runs in here and nowhere else.
+; Everything is forbidden unless it is named. ROOM = its own folder, PY = the one program that may start, LIB = Python's folder.
+(deny default)
+(allow process-exec (literal (param "PY")))
+(allow file-read-metadata)
+(allow file-read* (literal "/") (subpath (param "ROOM")) (subpath (param "LIB")) (subpath "/usr/lib") (subpath "/usr/share") (subpath "/System/Library")
+  (subpath "/System/Volumes/Preboot/Cryptexes/OS") (literal "/dev/null") (literal "/dev/random") (literal "/dev/urandom"))
+(allow file-write* (literal "/dev/null"))
+(allow sysctl-read)

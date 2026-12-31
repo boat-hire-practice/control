@@ -1,0 +1,18 @@
+{
+  "control": "boat-hire-practice/control",
+  "workshop": "boat-hire-practice/workshop",
+  "review": "boat-hire-practice/review",
+  "target": "boat-hire-practice/boat-hire",
+  "git": "https://github.com/",
+  "origin": "https://boat-hire-practice.github.io",
+  "rp": "boat-hire-practice.github.io",
+  "stages": [
+    "m1",
+    "m2"
+  ],
+  "members": [
+    132366600
+  ],
+  "examples": "11089f72afc9cd1d81b15ffa7a4bd281d237dd5a410c51840578674e97aca006",
+  "image": "python@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7"
+}

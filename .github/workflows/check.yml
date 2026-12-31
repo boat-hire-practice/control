@@ -1,0 +1,99 @@
+# Station 2 and the messenger. Every job is a fresh machine. The one that runs delivered code has no key and no right.
+name: check
+on:
+  # started by hand until the settings and the first runs are done; then this line comes in: schedule: [{ cron: "7,17,27,37,47,57 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: check, cancel-in-progress: false }
+defaults: { run: { shell: bash, working-directory: control } }
+
+jobs:
+  # Its own machine and its own token: only this one may bring workflow files along, and only into the workshop, where no workflow ever runs.
+  line:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: messenger
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: messenger
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: workshop, permission-contents: write, permission-workflows: write }
+      - name: Bring main and the stages into the workshop, never by force
+        env: { TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        run: python3 -B -m chain line
+
+  collect:
+    needs: line
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}      # a workshop that takes nothing from us doesn't hold up the rest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: messenger
+    permissions: { contents: write }
+    outputs: { order: "${{ steps.collect.outputs.order }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: messenger
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,review", permission-contents: write }
+      - name: Orders, verdicts and questions
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        run: python3 -B -m chain messages
+      - id: collect
+        if: ${{ !cancelled() }}      # also when a message couldn't be brought
+        name: Take the next delivery
+        env: { TOKEN_CONTROL: "${{ github.token }}" }
+        run: python3 -B -m chain collect "$RUNNER_TEMP/in"
+      - if: ${{ !cancelled() && steps.collect.outputs.order }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: in, path: "${{ runner.temp }}/in", if-no-files-found: error, retention-days: 1 }
+
+  check:
+    needs: collect
+    if: ${{ !cancelled() && needs.collect.outputs.order }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: examples
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: in, path: "${{ runner.temp }}/in" }
+      - name: The scanners and the closed room, in fixed versions with fixed checksums
+        run: bash scanners/set-up.sh "$RUNNER_TEMP/scanners"
+      - name: The hidden examples; the checker reads them and deletes the file before anything delivered runs
+        env: { HIDDEN: "${{ secrets.EXAMPLES }}" }
+        run: printf '%s' "$HIDDEN" > "$RUNNER_TEMP/hidden.json"
+      - name: Check in the closed room
+        env: { SCANNERS: "${{ runner.temp }}/scanners", EXAMPLES: "${{ runner.temp }}/hidden.json" }
+        run: python3 -B -m chain check "$RUNNER_TEMP/in" "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: out, path: "${{ runner.temp }}/out/result.json", if-no-files-found: error, retention-days: 1 }
+
+  # Runs also when the check gave no result: then it notes just that.
+  record:
+    needs: [collect, check]
+    if: ${{ always() && needs.collect.outputs.order }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: messenger
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - if: needs.check.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: out, path: "${{ runner.temp }}/out" }
+      - name: Fetch the version anew, calculate its number and note the result
+        env: { TOKEN_CONTROL: "${{ github.token }}" }
+        run: python3 -B -m chain record "$RUNNER_TEMP/out"
+      - id: messenger
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,review", permission-contents: write }
+      - name: Tell the builder and ask the reviewer
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        run: python3 -B -m chain messages

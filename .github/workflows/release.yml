@@ -1,0 +1,38 @@
+# Stations 4 and 5. The answer of the release page arrives as an issue. Anybody can open one, so the first job has no key for the
+# target. It listens only to the accounts named in the variable MEMBERS and in config.json, and only looks whether the signature is right. Only then does the second job start, and it checks everything again.
+name: release
+on:
+  issues: { types: [opened] }
+permissions: {}
+concurrency: { group: "release-${{ github.event.issue.number }}", cancel-in-progress: false }
+defaults: { run: { shell: bash, working-directory: control } }
+
+jobs:
+  answered:
+    if: contains(fromJSON(vars.MEMBERS || '[]'), github.event.issue.user.id) && contains(fromJSON('["release", "back", "stop"]'), github.event.issue.title)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: write, issues: write }
+    outputs: { kind: "${{ steps.answered.outputs.kind }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: answered
+        env: { TOKEN_CONTROL: "${{ github.token }}" }
+        run: python3 -B -m chain answered
+
+  upload:
+    needs: answered
+    if: needs.answered.outputs.kind == 'release' || needs.answered.outputs.kind == 'finish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: upload
+    permissions: { contents: write, issues: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: uploader
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.UPLOADER_ID }}", private-key: "${{ secrets.UPLOADER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "${{ vars.TARGET }}", permission-contents: write, permission-pull-requests: write }
+      - env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_TARGET: "${{ steps.uploader.outputs.token }}" }
+        run: python3 -B -m chain upload

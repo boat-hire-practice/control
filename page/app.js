@@ -1,0 +1,112 @@
+// The release page. It believes nothing: it calculates the number of the version itself from what it shows,
+// and the device signs exactly this number. All texts are put in as text, never as page code.
+const $ = id => document.getElementById(id), text = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const sha = async s => hex(await crypto.subtle.digest("SHA-256", typeof s === "string" ? text.encode(s) : s));
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const b64url = b => b64(b).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const make = (tag, words, cls) => { const e = document.createElement(tag); if (words !== undefined) e.textContent = words; if (cls) e.className = cls; return e; };
+const KINDS = {
+  release: ["Release", "Release this version", "Your release puts exactly this version into the target repository, on the branch of its stage. Main stays as it is."],
+  read: ["Read first", "I have read it, go on", "The check found places that a person must read before anything of this version runs. Nothing is uploaded yet."],
+  "go-on": ["Go on", "Go on", "Work has stopped and waits for a person. Look at the reason before you let it go on."] };
+let config, chosen, asked, turn = 0;
+
+export async function numberOf(v) {
+  const before = await sha(v.before), after = await sha(v.after);
+  return sha(`route-1 version\norder ${v.order}\nbase ${v.line}\nbefore ${before}\nafter ${after}\n`);
+}
+/** Everything else that is shown about a version. The device signs it together with the number. */
+export async function sealOf(number, v) {
+  return sha(`route-1 seal\nnumber ${number}\nstage ${v.stage}\nprogram ${v.program}\nfindings ${await sha(v.findings.join("\n"))}\nreview ${v.review ?? "-"}\nreasons ${await sha(v.reasons ?? "")}\n`);
+}
+const lines = m => new Map(m.split("\n").filter(Boolean).map(l => { const [, h, r, n] = l.match(/^([0-9a-f]{64}) (\d{6}) (.+)$/); return [n, `${h} ${r}`]; }));
+/** Raises an error unless everything that changes is shown, with exactly the content that the number stands for. */
+export async function proven(v, number) {
+  if (await numberOf(v) !== number) throw Error("The number doesn't fit the content.");
+  const before = lines(v.before), after = lines(v.after), shown = new Map(v.changed.map(c => [c.name, c]));
+  const differ = [...new Set([...before.keys(), ...after.keys()])].filter(n => before.get(n) !== after.get(n));
+  if (differ.length !== shown.size || shown.size !== v.changed.length || differ.some(n => !shown.has(n))) throw Error("A change isn't shown.");
+  for (const c of v.changed) for (const [side, list] of [[c.old, before], [c.new, after]]) {
+    const wanted = list.get(c.name)?.split(" ")[0]; if ((side === null) !== (wanted === undefined) || side !== null && await sha(side) !== wanted) throw Error(`${c.name} isn't shown as it is.`);
+  }
+  for (const n of differ) if (after.has(n) && !ORDINARY.includes(after.get(n).split(" ")[1])) throw Error(`${n} isn't an ordinary file.`);
+  for (const c of v.changed) if (UNSEEN.test(c.name + (c.new ?? ""))) throw Error(`${c.name} holds signs that nobody sees.`);
+  return differ.map(n => ({ ...shown.get(n), right: (after.get(n) ?? "").split(" ")[1], was: (before.get(n) ?? "").split(" ")[1] }));
+}
+/** Which lines are new, gone or the same. */
+export function compare(old, now) {
+  const a = old === null ? [] : old.split("\n"), b = now === null ? [] : now.split("\n"); let s = 0, e = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  const x = a.slice(s, a.length - e), y = b.slice(s, b.length - e), out = a.slice(0, s).map(l => [" ", l]);
+  if (x.length * y.length > 4e6) out.push(...x.map(l => ["-", l]), ...y.map(l => ["+", l]));
+  else {
+    const t = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1));
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) t[i][j] = x[i] === y[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    for (let i = 0, j = 0; i < x.length || j < y.length;) if (i < x.length && j < y.length && x[i] === y[j]) out.push([" ", x[i++]]), j++; else if (i < x.length && (j === y.length || t[i + 1][j] >= t[i][j + 1])) out.push(["-", x[i++]]); else out.push(["+", y[j++]]);
+  }
+  return [...out, ...a.slice(a.length - e).map(l => [" ", l])];
+}
+
+async function get(path) {
+  const r = await fetch(`${config.api ?? "https://api.github.com"}/repos/${config.control}/contents/${path}?ref=records`, { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store", credentials: "omit", redirect: "error" });
+  if (!r.ok) throw Error(r.status === 404 ? "There are no notes yet." : `GitHub answers ${r.status}. Try again in a few minutes.`);
+  return r.json();
+}
+const issue = (title, body = "") => `https://github.com/${config.control}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+const UNSEEN = /[\p{Cf}\p{Co}\p{Cs}\u2028\u2029\ufe00-\ufe0f]|(?![\t\n])\p{Cc}/u, ORDINARY = ["100644", "100755"];
+const until = a => new Date(a.until * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+
+async function start() {
+  if (top !== self) throw Error("This page doesn't work inside another page.");
+  config = await (await fetch("config.json", { cache: "no-store" })).json(); $("stop").href = issue("stop", "Stop everything.");
+  const open = await get("open.json"), n = open.asks.length;
+  $("state").textContent = (open.stopped ? "Everything is stopped. " : "") + (n ? `${n} ${n === 1 ? "question waits" : "questions wait"} for you.` : "Nothing waits for you.") + (open.running ? " A run is at work." : "");
+  $("notices").replaceChildren(...(open.notices ?? []).map(t => make("li", t))); $("notices").hidden = !open.notices?.length;
+  $("list").replaceChildren(...open.asks.map(a => { const b = make("button", undefined, "ask"); b.type = "button"; b.append(make("strong", KINDS[a.kind][0]), make("span", a.about.order ?? a.about.what), make("small", `until ${until(a)}`)); b.onclick = () => show(a, b); return b; }));
+}
+function fail(e) { chosen = null; $("facts").replaceChildren(); $("files").replaceChildren(); $("places-box").hidden = $("review-box").hidden = true; $("go").disabled = true; $("back-box").hidden = true; $("said").textContent = e.message; if ($("question").hidden) $("state").textContent = e.message; }
+/** Collects and checks everything first and shows it in one go. If another question was chosen in the meantime, nothing of this one appears. */
+async function show(a, button) {
+  const mine = ++turn; chosen = null; asked = a; for (const b of $("list").children) b.removeAttribute("aria-current"); button.setAttribute("aria-current", "true");
+  const [title, press, meaning] = KINDS[a.kind]; $("question").hidden = false; $("title").textContent = `${title}: ${a.about.order ?? a.about.what}`; $("meaning").textContent = meaning; $("go").textContent = press;
+  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = true; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = a.kind !== "read"; $("places-box").hidden = $("review-box").hidden = true;
+  try { const s = await collect(a); if (mine !== turn) return; s.show(); chosen = { ...a, seal: s.seal }; ready(); $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
+  if (mine === turn) { $("back-box").hidden = a.kind === "go-on"; backLink(); }      // also when something can't be shown: a "no" is always possible
+}
+async function collect(a) {
+  const steps = [], fact = (k, v, cls) => steps.push(() => $("facts").append(make("dt", k), make("dd", v, cls))); let seal = a.number;
+  if (a.until * 1000 < Date.now()) throw Error("This question is too old. A new one comes by itself.");
+  if (a.kind === "go-on") {
+    if (await sha(a.about.text) !== a.number) throw Error("The reason doesn't fit the question."); steps.push(() => $("files").append(make("h3", "Why it waits"), make("pre", a.about.text)));
+  } else {
+    const v = await get(`versions/${a.number}.json`), files = await proven(v, a.number);
+    if (v.order !== a.about.order) throw Error("The question is about another order.");
+    if (a.kind === "release" && v.review !== "CLEAN") throw Error("The reviewer hasn't found it clean.");
+    seal = await sealOf(a.number, v);
+    fact("Number, calculated on this device", a.number.match(/.{8}/g).join(" "), "number"); fact("Stage", v.stage); fact("Files changed", String(files.length));
+    if (v.findings.length) steps.push(() => { $("places-box").hidden = false; $("places-title").textContent = `${a.kind === "read" ? "Read these places first" : "What the check noticed"} (${v.findings.length})`; $("places").replaceChildren(...v.findings.map(f => make("li", f.replace(/^READ FIRST\s+/, "")))); });
+    if (a.kind === "release") steps.push(() => { $("review-box").hidden = false; $("review").textContent = `No faults found. ${v.reasons ?? ""}`; });
+    for (const f of files) {
+      const box = make("details"), body = make("pre"); box.open = true; box.append(make("summary", `${f.name}${f.new === null ? " (removed)" : f.old === null ? " (new)" : ""}${f.right !== f.was && f.right && f.was ? ` (right ${f.was} → ${f.right})` : f.right === "100755" ? " (a program)" : ""}`), body);
+      for (const [sign, l] of compare(f.old, f.new)) body.append(make("span", `${sign} ${l}\n`, sign === "+" ? "new" : sign === "-" ? "gone" : undefined)); steps.push(() => $("files").append(box));
+    }
+  }
+  fact("Valid until", until(a)); return { seal, show: () => steps.forEach(s => s()) };
+}
+const ready = () => { $("go").disabled = !chosen || chosen.kind === "read" && !$("read").checked; };
+$("read").onchange = ready;
+/** A "no" needs no fingerprint: it can only send work back. */
+const backLink = () => { const why = $("reason").value.trim(), a = $("back"); if (asked && why) a.href = issue("back", JSON.stringify({ ask: asked.id, reason: why })); else a.removeAttribute("href"); };
+$("reason") && ($("reason").oninput = backLink);
+$("sign").onsubmit = async e => {
+  e.preventDefault(); const a = chosen; if (!a) return;
+  try {
+    const challenge = await crypto.subtle.digest("SHA-256", text.encode(`route-1 release\nkind ${a.kind}\nnumber ${a.number}\nseal ${a.seal}\nask ${a.id}\nuntil ${a.until}\n`));
+    const c = await navigator.credentials.get({ publicKey: { challenge, rpId: config.rp, userVerification: "required", timeout: 120000 } }), r = c.response; if (chosen !== a) return;
+    $("link").href = issue("release", JSON.stringify({ ask: a.id, person: c.id, client: b64(r.clientDataJSON), auth: b64(r.authenticatorData), signature: b64(r.signature) }));
+    $("said").textContent = ""; $("hand-in").hidden = false; $("link").focus();
+  } catch (x) { $("said").textContent = x.name === "NotAllowedError" ? "Nothing was released. The device didn't confirm it." : x.message; }
+};
+if ($("state")) start().catch(fail);

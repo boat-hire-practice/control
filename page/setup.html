@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Set up a device</title>
+<link rel="stylesheet" href="style.css">
+<header><h1>Set up a device</h1><p>The device makes a key pair. The secret half stays in this device, or in its password manager if that one keeps passkeys on several devices. The other half, shown below afterwards, has to be entered into <code>people.json</code> of the control repository by a person. Only then does the device count.</p></header>
+<main>
+  <form id="setup">
+    <label for="name">Name for this device, visible to everybody who can see the control repository</label>
+    <input id="name" required maxlength="40" pattern="[A-Za-z0-9 \-]+" value="releaser 1" autocomplete="off">
+    <button type="submit">Make a key on this device</button>
+    <p id="said" role="alert"></p>
+  </form>
+  <section id="result" hidden><h2>For people.json</h2><pre id="entry"></pre></section>
+</main>
+<footer><a href="./">Back to the release page</a></footer>
+<script src="setup.js" type="module"></script>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Release page</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <h1>Release page</h1>
+  <p id="state" role="status">Loading the open questions …</p>
+</header>
+<main>
+  <ul id="notices" aria-label="What doesn't work at the moment" hidden></ul>
+  <nav id="list" aria-label="Open questions"></nav>
+  <article id="question" hidden tabindex="-1">
+    <h2 id="title"></h2>
+    <p id="meaning"></p>
+    <dl id="facts"></dl>
+    <section id="places-box" hidden><h3 id="places-title"></h3><ul id="places"></ul></section>
+    <section id="review-box" hidden><h3>What the reviewer said</h3><p id="review"></p></section>
+    <section id="files"></section>
+    <form id="sign">
+      <label id="read-box" hidden><input type="checkbox" id="read"> I have read every place named above.</label>
+      <button id="go" type="submit" disabled></button>
+      <p id="said" role="alert"></p>
+      <p id="hand-in" hidden><a id="link" target="_blank" rel="noopener noreferrer">Hand it in at GitHub</a> There, press the green button once. It works for this one question only.</p>
+    </form>
+    <details id="back-box" hidden><summary>Send it back instead</summary>
+      <label for="reason">What has to be different? The builder reads this. It can be read by everybody who sees the repository.</label>
+      <textarea id="reason" rows="3" maxlength="1500"></textarea>
+      <p><a id="back" target="_blank" rel="noopener noreferrer">Send it back at GitHub</a></p>
+    </details>
+  </article>
+</main>
+<footer><a id="stop" target="_blank" rel="noopener noreferrer">Stop everything</a> <a href="setup.html">Set up a device</a></footer>
+<script src="app.js" type="module"></script>
+</html>
