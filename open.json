@@ -13,6 +13,6 @@
    "why": "the line or the checker has changed: it is checked again by itself"
   }
  },
- "running": false,
+ "running": true,
  "stopped": false
 }
