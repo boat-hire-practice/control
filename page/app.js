@@ -10,6 +10,12 @@ const KINDS = {
   release: ["Release", "Release this version", "Your release puts exactly this version into the target repository, on the branch of its stage. Main stays as it is."],
   read: ["Read first", "I have read it, go on", "The check found places that a person must read before anything of this version runs. Nothing is uploaded yet."],
   "go-on": ["Go on", "Go on", "Work has stopped and waits for a person. Look at the reason before you let it go on."] };
+/** The way of a version, and where a person decides on it. */
+const WAY = { read: ["Built", "You read", "Tested", "Reviewed", "Released"], release: ["Built", "Checked", "Reviewed", "You release"] }, HERE = { read: 1, release: 3 };
+/** What a note of the check means, in plain words. The note itself always stands next to it. */
+const MEANS = [[/: a new test: /, "A test is new. Whether it is a good one is for the reviewer to judge."], [/unittest\.mock/, "The test puts a stand-in in place of a real part. Look whether it still tests the real thing."],
+  [/carries extra data: gpgsig$/, "The change carries a signature. Every delivery from the cloud has one."], [/subprocess|os\.system/, "This starts another program. Look which one, and why."], [/socket|urllib|requests|http/, "This may reach the network. Look where to, and why."]];
+const STATUS = { open: "is being built", read: "waits for you", review: "is with the reviewer", release: "waits for you", done: "is released", person: "waits for you", stopped: "is stopped" };
 let config, chosen, asked, turn = 0;
 
 export async function numberOf(v) {
@@ -56,23 +62,26 @@ async function get(path) {
 }
 const issue = (title, body = "") => `https://github.com/${config.control}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 const UNSEEN = /[\p{Cf}\p{Co}\p{Cs}\u2028\u2029\ufe00-\ufe0f]|(?![\t\n])\p{Cc}/u, ORDINARY = ["100644", "100755"];
-const until = a => new Date(a.until * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const until = a => new Date(a.until * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 async function start() {
   if (top !== self) throw Error("This page doesn't work inside another page.");
   config = await (await fetch("config.json", { cache: "no-store" })).json(); $("stop").href = issue("stop", "Stop everything.");
   const open = await get("open.json"), n = open.asks.length;
   $("state").textContent = (open.stopped ? "Everything is stopped. " : "") + (n ? `${n} ${n === 1 ? "question waits" : "questions wait"} for you.` : "Nothing waits for you.") + (open.running ? " A run is at work." : "");
+  document.body.dataset.state = open.stopped ? "stopped" : n ? "waiting" : "calm";
   $("notices").replaceChildren(...(open.notices ?? []).map(t => make("li", t))); $("notices").hidden = !open.notices?.length;
   $("list").replaceChildren(...open.asks.map(a => { const b = make("button", undefined, "ask"); b.type = "button"; b.append(make("strong", KINDS[a.kind][0]), make("span", a.about.order ?? a.about.what), make("small", `until ${until(a)}`)); b.onclick = () => show(a, b); return b; }));
+  const orders = Object.entries(open.orders ?? {}); $("orders").replaceChildren(...orders.map(([name, o]) => { const e = make("li"); e.dataset.status = o.status; e.append(make("strong", name), " ", make("span", STATUS[o.status] ?? o.status)); return e; })); $("orders-box").hidden = !orders.length;
+  if (n === 1) { $("list").hidden = true; show(open.asks[0], $("list").firstChild, true); }      // a single question needs no choice
 }
-function fail(e) { chosen = null; $("facts").replaceChildren(); $("files").replaceChildren(); $("places-box").hidden = $("review-box").hidden = true; $("go").disabled = true; $("back-box").hidden = true; $("said").textContent = e.message; if ($("question").hidden) $("state").textContent = e.message; }
+function fail(e) { chosen = null; $("facts").replaceChildren(); $("files").replaceChildren(); $("places-box").hidden = $("review-box").hidden = $("way").hidden = $("proof").hidden = true; $("go").disabled = true; $("back-box").hidden = true; $("said").textContent = e.message; if ($("question").hidden) $("state").textContent = e.message; }
 /** Collects and checks everything first and shows it in one go. If another question was chosen in the meantime, nothing of this one appears. */
-async function show(a, button) {
+async function show(a, button, byItself) {
   const mine = ++turn; chosen = null; asked = a; for (const b of $("list").children) b.removeAttribute("aria-current"); button.setAttribute("aria-current", "true");
-  const [title, press, meaning] = KINDS[a.kind]; $("question").hidden = false; $("title").textContent = `${title}: ${a.about.order ?? a.about.what}`; $("meaning").textContent = meaning; $("go").textContent = press;
-  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = true; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = a.kind !== "read"; $("places-box").hidden = $("review-box").hidden = true;
-  try { const s = await collect(a); if (mine !== turn) return; s.show(); chosen = { ...a, seal: s.seal }; ready(); $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
+  const [title, press, meaning] = KINDS[a.kind]; $("question").hidden = false; $("question").dataset.kind = a.kind; $("title").replaceChildren(make("span", `${title}: `, "unseen"), a.about.order ?? a.about.what); $("meaning").textContent = meaning; $("press").textContent = press; $("number").textContent = ""; $("go").hidden = false; $("way").hidden = $("proof").hidden = true;
+  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = true; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = true; $("places-box").hidden = $("review-box").hidden = true;
+  try { const s = await collect(a); if (mine !== turn) return; s.show(); $("read-box").hidden = a.kind !== "read"; chosen = { ...a, seal: s.seal }; ready(); if (!byItself) $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
   if (mine === turn) { $("back-box").hidden = a.kind === "go-on"; backLink(); }      // also when something can't be shown: a "no" is always possible
 }
 async function collect(a) {
@@ -85,15 +94,31 @@ async function collect(a) {
     if (v.order !== a.about.order) throw Error("The question is about another order.");
     if (a.kind === "release" && v.review !== "CLEAN") throw Error("The reviewer hasn't found it clean.");
     seal = await sealOf(a.number, v);
-    fact("Number, calculated on this device", a.number.match(/.{8}/g).join(" "), "number"); fact("Stage", v.stage); fact("Files changed", String(files.length));
-    if (v.findings.length) steps.push(() => { $("places-box").hidden = false; $("places-title").textContent = `${a.kind === "read" ? "Read these places first" : "What the check noticed"} (${v.findings.length})`; $("places").replaceChildren(...v.findings.map(f => make("li", f.replace(/^READ FIRST\s+/, "")))); });
+    const sides = files.map(f => compare(f.old, f.new)), many = sign => sides.reduce((n, r) => n + r.filter(([s, l], i) => s === sign && (l || i < r.length - 1)).length, 0);
+    steps.push(() => { $("number").textContent = a.number.match(/.{8}/g).join(" "); $("proof").hidden = false; $("way").replaceChildren(...WAY[a.kind].map((w, i) => { const e = make("li", w); if (i === HERE[a.kind]) e.setAttribute("aria-current", "step"); return e; })); $("way").hidden = false; });
+    fact("Stage", v.stage); fact("Files", String(files.length)); fact("Lines", `+${many("+")} \u2212${many("-")}`);
+    if (v.findings.length) steps.push(() => { $("places-box").hidden = false; $("places-title").textContent = `${a.kind === "read" ? "Read these places first" : "What the check noticed"} (${v.findings.length})`; $("places").replaceChildren(...v.findings.map(f => place(f.replace(/^READ FIRST\s+/, ""), files))); });
     if (a.kind === "release") steps.push(() => { $("review-box").hidden = false; $("review").textContent = `No faults found. ${v.reasons ?? ""}`; });
-    for (const f of files) {
-      const box = make("details"), body = make("pre"); box.open = true; box.append(make("summary", `${f.name}${f.new === null ? " (removed)" : f.old === null ? " (new)" : ""}${f.right !== f.was && f.right && f.was ? ` (right ${f.was} → ${f.right})` : f.right === "100755" ? " (a program)" : ""}`), body);
-      for (const [sign, l] of compare(f.old, f.new)) body.append(make("span", `${sign} ${l}\n`, sign === "+" ? "new" : sign === "-" ? "gone" : undefined)); steps.push(() => $("files").append(box));
+    for (const [i, f] of files.entries()) {
+      const box = make("details"), body = make("pre"); box.open = true; box.id = `file-${i}`; box.append(make("summary", `${f.name}${f.new === null ? " (removed)" : f.old === null ? " (new)" : ""}${f.right !== f.was && f.right && f.was ? ` (right ${f.was} → ${f.right})` : f.right === "100755" ? " (a program)" : ""}`), body);
+      body.append(...rows(sides[i], i, new Set(v.findings.filter(t => t.replace(/^READ FIRST\s+/, "").startsWith(`${f.name}: `)).map(lineOf)))); steps.push(() => $("files").append(box));
     }
   }
   fact("Valid until", until(a)); return { seal, show: () => steps.forEach(s => s()) };
+}
+const lineOf = t => Number(t.match(/\(line (\d+)/)?.[1] ?? 0);
+/** A note of the check: where (one tap goes there), what, and what it means. */
+function place(t, files) {
+  const e = make("li"), i = files.findIndex(f => t.startsWith(`${f.name}: `)), means = MEANS.find(([m]) => m.test(t))?.[1];
+  if (i < 0) e.append(t); else { const a = make("a", files[i].name); a.href = lineOf(t) ? `#line-${i}-${lineOf(t)}` : `#file-${i}`; e.append(a, t.slice(files[i].name.length)); }
+  if (means) e.append(make("small", means)); return e;
+}
+/** The lines of a file with their numbers. New and gone lines always stand there. Longer stretches in which nothing changes are folded; one tap opens them. */
+function rows(all, file, named) {
+  let n = 0; const near = all.map(([sign], i) => all.slice(Math.max(0, i - 3), i + 4).some(r => r[0] !== " ")), out = []; let fold = [];
+  const close = () => { if (fold.length > 4) { const box = make("span"), b = make("button", `Show ${fold.length} unchanged lines`, "fold"); b.type = "button"; box.append(...fold); box.hidden = true; b.onclick = () => { box.hidden = false; b.remove(); }; out.push(b, box); } else out.push(...fold); fold = []; };
+  all.forEach(([sign, l], i) => { const e = make("span", `${sign} ${l}\n`, sign === "+" ? "new" : sign === "-" ? "gone" : undefined); let here = false; if (sign !== "-") { e.dataset.n = ++n; here = named.has(n); if (here) { e.id = `line-${file}-${n}`; e.classList.add("named"); } } if (near[i] || here) { close(); out.push(e); } else fold.push(e); });
+  close(); return out;
 }
 const ready = () => { $("go").disabled = !chosen || chosen.kind === "read" && !$("read").checked; };
 $("read").onchange = ready;
@@ -106,7 +131,7 @@ $("sign").onsubmit = async e => {
     const challenge = await crypto.subtle.digest("SHA-256", text.encode(`route-1 release\nkind ${a.kind}\nnumber ${a.number}\nseal ${a.seal}\nask ${a.id}\nuntil ${a.until}\n`));
     const c = await navigator.credentials.get({ publicKey: { challenge, rpId: config.rp, userVerification: "required", timeout: 120000 } }), r = c.response; if (chosen !== a) return;
     $("link").href = issue("release", JSON.stringify({ ask: a.id, person: c.id, client: b64(r.clientDataJSON), auth: b64(r.authenticatorData), signature: b64(r.signature) }));
-    $("said").textContent = ""; $("hand-in").hidden = false; $("link").focus();
+    $("said").textContent = ""; $("go").hidden = $("read-box").hidden = true; $("hand-in").hidden = false; $("link").focus();
   } catch (x) { $("said").textContent = x.name === "NotAllowedError" ? "Nothing was released. The device didn't confirm it." : x.message; }
 };
 if ($("state")) start().catch(fail);
