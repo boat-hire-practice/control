@@ -1,0 +1,50 @@
+# Tries with the real keys everything that they must not be able to do. Started by hand, changes nothing. It runs no delivered code.
+# The keys are asked for without limits on purpose: the trial must use everything that they could ever get.
+name: rights
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: check, cancel-in-progress: false }
+defaults: { run: { shell: bash, working-directory: control } }
+
+jobs:
+  uploader:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: upload
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: uploader
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.UPLOADER_ID }}", private-key: "${{ secrets.UPLOADER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "${{ vars.TARGET }}" }
+      - env: { TOKEN: "${{ steps.uploader.outputs.token }}" }
+        run: python3 -B rights/rights.py uploader
+
+  messenger:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: messenger
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: messenger
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,review" }
+      - env: { TOKEN: "${{ steps.messenger.outputs.token }}" }
+        run: python3 -B rights/rights.py messenger
+
+  job:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: write, issues: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - env: { TOKEN: "${{ github.token }}" }
+        run: python3 -B rights/rights.py job
