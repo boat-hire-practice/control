@@ -9,10 +9,10 @@
   },
   "late-fee": {
    "failed": 2,
-   "status": "uploading",
+   "status": "done",
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
