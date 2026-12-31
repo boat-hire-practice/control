@@ -15,12 +15,12 @@
  },
  "late-fee": {
   "again": 0,
-  "at": 1798737468,
+  "at": 1798737745,
   "commit": "2180d93f4d1222cbf19eb39a6f179b543e52662b",
-  "failed": 1,
+  "failed": 2,
   "number": "282179dee0cd8251822018e686f05c2a49fe898d325783485f0481c1730ff3a4",
   "places": "41af24b9c516ccac42e2b54736459592917d65fd5ce2b52526440294cd6cb48c",
-  "status": "read",
-  "why": "READ FIRST  commit 2180d93 (message): carries extra data: gpgsig"
+  "status": "open",
+  "why": "a person sent it back: Sending back"
  }
 }
