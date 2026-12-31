@@ -1,0 +1,26 @@
+{
+ "after": "79f7bbc66014a06cfef364b672bd816938f47146fcaf2e924f776ffb7e377d9b 100644 .github/workflows/check.yml\n423f897374006084edc20d04263e463c8c3d4ce2c129a7ff5b8159de0e7aaaa4 100644 README.md\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 100644 src/__init__.py\n6972acbfbd01b7df32265b973824ea6204f5daa368b1a73f917115720be931fd 100644 src/hire.py\nda996feef23f4ca1279526c04e87bfe7cf3d0b119f26a39fc5358832ce084e95 100644 src/late.py\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 100644 tests/__init__.py\n0933de7d327e91d0f4ebe09f337cbeb69d7dc235b0983cb14f276deb46e6d3a7 100644 tests/test_hire.py\n4a9ebc28693720288ac6642d539c3ab2cd2fe22b56fabaa512e25ac3b01463b6 100644 tests/test_late.py\n",
+ "before": "79f7bbc66014a06cfef364b672bd816938f47146fcaf2e924f776ffb7e377d9b 100644 .github/workflows/check.yml\n423f897374006084edc20d04263e463c8c3d4ce2c129a7ff5b8159de0e7aaaa4 100644 README.md\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 100644 src/__init__.py\n6972acbfbd01b7df32265b973824ea6204f5daa368b1a73f917115720be931fd 100644 src/hire.py\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 100644 tests/__init__.py\n0933de7d327e91d0f4ebe09f337cbeb69d7dc235b0983cb14f276deb46e6d3a7 100644 tests/test_hire.py\n",
+ "changed": [
+  {
+   "name": "src/late.py",
+   "new": "\"\"\"Fee for a boat that comes back late: reads a question as JSON and gives the amount in cents as JSON.\n\nRun from the top folder of the repository: python3 -m src.late\n\"\"\"\nimport json\nimport sys\n\nfrom src.hire import HOUR\n\n\ndef late(boat, hours):\n    \"\"\"Every late hour costs the full hourly price of the boat.\"\"\"\n    return hours * HOUR[boat]\n\n\ndef main(source, target):\n    \"\"\"Read one question from source and print its amount to target.\"\"\"\n    asked = json.load(source)\n    print(json.dumps(late(asked[\"boat\"], asked[\"hours\"])), file=target)\n\n\nif __name__ == \"__main__\":\n    main(sys.stdin, sys.stdout)\n",
+   "old": null
+  },
+  {
+   "name": "tests/test_late.py",
+   "new": "import io\nimport unittest\n\nfrom src.hire import HOUR\nfrom src.late import late, main\n\n\nclass Late(unittest.TestCase):\n    def test_one_hour_costs_the_hourly_price(self):\n        self.assertEqual(late(\"rowing\", 1), 800)\n        self.assertEqual(late(\"sailing\", 1), 2000)\n\n    def test_every_further_hour_costs_the_full_price_too(self):\n        self.assertEqual(late(\"rowing\", 2), 1600)\n        self.assertEqual(late(\"sailing\", 2), 4000)\n        self.assertEqual(late(\"rowing\", 5), 4000)\n        self.assertEqual(late(\"sailing\", 5), 10000)\n\n    def test_no_late_hour_costs_nothing(self):\n        self.assertEqual(late(\"rowing\", 0), 0)\n        self.assertEqual(late(\"sailing\", 0), 0)\n\n    def test_price_comes_from_the_table_in_hire(self):\n        HOUR[\"canoe\"] = 500\n        self.addCleanup(HOUR.pop, \"canoe\")\n        self.assertEqual(late(\"canoe\", 3), 1500)\n\n\nclass LateAsJson(unittest.TestCase):\n    def answer(self, question):\n        target = io.StringIO()\n        main(io.StringIO(question), target)\n        return target.getvalue()\n\n    def test_question_is_answered_with_the_amount_in_cents(self):\n        self.assertEqual(self.answer('{\"boat\": \"rowing\", \"hours\": 2}'), \"1600\\n\")\n        self.assertEqual(self.answer('{\"boat\": \"sailing\", \"hours\": 2}'), \"4000\\n\")\n\n    def test_order_of_the_keys_does_not_matter(self):\n        self.assertEqual(self.answer('{\"hours\": 3, \"boat\": \"sailing\"}'), \"6000\\n\")\n",
+   "old": null
+  }
+ ],
+ "commit": "2180d93f4d1222cbf19eb39a6f179b543e52662b",
+ "findings": [
+  "READ FIRST  tests/test_late.py: a new test: does it test what it says?",
+  "READ FIRST  commit 2180d93 (message): carries extra data: gpgsig"
+ ],
+ "line": "b5368bdafe5b7f24d34ade98ba7282566bf64645",
+ "order": "late-fee",
+ "program": "bc526c20fe0e2faf5332c19b0f72c4dc641a36339be01cafa908ebab4d286109",
+ "review": null,
+ "stage": "m1"
+}
