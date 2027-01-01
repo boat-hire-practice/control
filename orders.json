@@ -29,10 +29,13 @@
  },
  "group": {
   "again": 0,
-  "at": 1798767832,
+  "at": 1798768177,
+  "commit": "0aeedf74c21a1a010e7bf6f3dc4aefc36dab1c5c",
   "failed": 0,
-  "status": "open",
-  "why": ""
+  "number": "64d7e6ba80c76c2016cd5daf2dd6e1e13bc683b8576a6726039f74fc3b068c91",
+  "places": "ce75474a296be5004ebc9ecc580fb5a8233c7a68754d0d44eb576608c6454cf0",
+  "status": "read",
+  "why": "READ FIRST  tests/test_group.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_group.py: new or changed here: unittest.mock (line 46)\nREAD FIRST  commit 0aeedf7 (message): carries extra data: gpgsig"
  },
  "jackets": {
   "again": 0,
