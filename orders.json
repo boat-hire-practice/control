@@ -1,10 +1,13 @@
 {
  "bill": {
   "again": 0,
-  "at": 1798762355,
+  "at": 1798762600,
+  "commit": "20c21c7ade67f6b9d1a36d260cfba783e7888f3d",
   "failed": 0,
-  "status": "open",
-  "why": ""
+  "number": "88fe352e97bdae6f5f350b435b9ca74f3926847d7e3e566768dacdf84bd83ec8",
+  "places": "2ae81c624beb0af34cdd74db6b8cf808ca9d4df501552ee85478ce484f783fb6",
+  "status": "read",
+  "why": "READ FIRST  tests/test_bill.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_bill.py: new or changed here: unittest.mock (line 40)\nREAD FIRST  commit 20c21c7 (message): carries extra data: gpgsig"
  },
  "deposit": {
   "again": 0,

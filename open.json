@@ -4,8 +4,8 @@
  "orders": {
   "bill": {
    "failed": 0,
-   "status": "open",
-   "why": ""
+   "status": "read",
+   "why": "READ FIRST  tests/test_bill.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_bill.py: new or changed here: unittest.mock (line 40)\nREAD FIRST  commit 20c21c7 (message): carries extra data: gpgsig"
   },
   "deposit": {
    "failed": 0,
@@ -18,6 +18,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
