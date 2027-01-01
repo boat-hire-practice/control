@@ -1,7 +1,9 @@
 """One repository at GitHub, over its documented interface. Only what the stations need, nothing that changes settings."""
-import base64, json, time, urllib.error, urllib.request
+import base64, json, re, time, urllib.error, urllib.request
+from .base import hide
 
 API = "https://api.github.com"
+UNSEEN = "It isn't there, or it is private and the key for reading is missing or doesn't reach it."      # GitHub answers both with 404, on purpose
 
 
 class Conflict(Exception): "Somebody else was faster: read again, decide again."
@@ -12,8 +14,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class Repo:
     def __init__(self, name, token="", api=API):
         if not (api == API or api.startswith("http://127.0.0.1:")): raise ValueError("another address than GitHub's")
-        self.name, self.token, self.api = name, token, api
+        self.lock_key(token); self.name, self.token, self.api = name, token, api
         self.open = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}) if api != API else urllib.request.ProxyHandler()).open
+
+    def lock_key(self, token):
+        """Python would quote a key with a line end in its own error text."""
+        if token and not re.fullmatch(r"[!-~]+", token): raise ValueError("a key with signs that no key has")
+    def lock_quote(self, text): return hide(text, self.token)
 
     def call(self, method, path, body=None, missing=False):
         head = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "route-1", **({"Authorization": f"Bearer {self.token}"} if self.token else {})}
@@ -27,10 +34,10 @@ class Repo:
                 if method != "GET" or turn == 3: raise RuntimeError(f"GitHub can't be reached: {e}") from None
             time.sleep(2**turn)
     def no(self, e, method, path, missing):
-        said = e.read(2000).decode(errors="replace")
+        said = self.lock_quote(e.read(2000).decode(errors="replace"))
         if e.code == 404 and missing: return None
         if e.code in (409, 422) and method in ("PATCH", "POST") and path.startswith("git/refs"): raise Conflict(said)
-        raise RuntimeError(f"GitHub {e.code} at {method} {self.name}/{path.split('?')[0]}: {said[:300]}") from None
+        raise RuntimeError(f"GitHub {e.code} at {method} {self.name}/{path.split('?')[0]}: {said[:300]}{' ' + UNSEEN if e.code == 404 and method == 'GET' else ''}") from None
 
     # ---- read
     def branches(self, start=""):

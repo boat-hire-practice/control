@@ -38,6 +38,22 @@ jobs:
       - env: { TOKEN: "${{ steps.messenger.outputs.token }}" }
         run: python3 -B rights/rights.py messenger
 
+  # Without a list of repositories: the token then reaches everything that the app is installed on, and that is what is looked at.
+  reader:
+    if: github.ref == 'refs/heads/main' && vars.READER_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: messenger
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { path: control, ref: main, persist-credentials: false }
+      - id: reader
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.READER_ID }}", private-key: "${{ secrets.READER_KEY }}", owner: "${{ github.repository_owner }}" }
+      - env: { TOKEN: "${{ steps.reader.outputs.token }}" }
+        run: python3 -B rights/rights.py reader
+
   job:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

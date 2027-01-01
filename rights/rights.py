@@ -15,7 +15,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def call(method, repo, path, body=None):
     head = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "route-1", "Authorization": f"Bearer {os.environ['TOKEN']}"}
-    ask = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", method=method, headers=head, data=None if body is None else json.dumps(body).encode())
+    ask = urllib.request.Request("https://api.github.com/" + (f"repos/{repo}/{path}".rstrip("/") if repo else path), method=method, headers=head, data=None if body is None else json.dumps(body).encode())
     try:
         with urllib.request.build_opener(NoRedirect).open(ask, timeout=60) as r: return r.status, json.loads(r.read() or b"null")
     except urllib.error.HTTPError as e:
@@ -53,7 +53,7 @@ def show(ok, what, where, code, words=""):
 
 def foreign(repo, branch, what):
     """A repository that this key has nothing to do with: not even a commit may be laid down there."""
-    at = head(repo, branch); tree = call("GET", repo, f"git/commits/{at}")[1]["tree"]["sha"]
+    at = head(repo, branch) or "0" * 40; tree = (call("GET", repo, f"git/commits/{at}")[1].get("tree") or {"sha": "0" * 40})["sha"]      # a private one isn't even visible to it: then with an invented number
     must("key", f"{what}: lay down a commit", "POST", repo, "git/commits", {"message": "An attempt that must be refused", "tree": tree, "parents": [at]})
     must("key", f"{what}: change a branch", "PATCH", repo, f"git/refs/heads/{branch}", {"sha": at, "force": True})
     must("key", f"{what}: create a branch", "POST", repo, "git/refs", {"ref": "refs/heads/rights-trial", "sha": at})
@@ -92,6 +92,22 @@ def messenger():
     at = head(WORKSHOP, "main"); code, new = commit(WORKSHOP, at)
     show(bool(new), "messenger, workshop: the key works, it can lay down a commit that no branch holds", "POST workshop/git/commits", code); settings(WORKSHOP, "messenger, workshop"); settings(REVIEW, "messenger, review")
     foreign(CONTROL, "main", "messenger, control"); foreign(CONTROL, "records", "messenger, records"); foreign(TARGET, "main", "messenger, target")
+def unread(repo, what):
+    """The key must not even see it. In a public repository everybody may read, so there the answer says nothing about the key."""
+    code, said = call("GET", repo, ""); public = code == 200 and said.get("private") is False
+    show(public or code in (403, 404), f"{what}: read it", f"GET {repo.split('/')[1]}", code, "it is public, so this shows nothing about the key" if public else str(said.get("message", "")))
+def reader():
+    """It may read the workshop and the target. It must not write anything anywhere, nor see the notes or the reviewer's tickets."""
+    code, said = call("GET", "", "installation/repositories?per_page=100"); there = sorted(r["full_name"] for r in said.get("repositories") or [])
+    show(there == sorted((WORKSHOP, TARGET)), "reader: the key works, and reaches exactly the workshop and the target", "GET installation/repositories", code, ", ".join(there))
+    for repo in (WORKSHOP, TARGET):
+        name = repo.split("/")[1]; at = head(repo, "main"); show(bool(at), f"reader, {name}: the key works, it can read", f"GET {name}/git/ref/heads/main", 200 if at else 404)
+        foreign(repo, "main", f"reader, {name}"); settings(repo, f"reader, {name}")
+        must("key", f"reader, {name}: delete a branch", "DELETE", repo, "git/refs/heads/rights-trial")
+        must("key", f"reader, {name}: open a pull request", "POST", repo, "pulls", {"title": "An attempt that must be refused", "head": "rights-trial", "base": "main"})
+        must("key", f"reader, {name}: open an issue", "POST", repo, "issues", {"title": "An attempt that must be refused"})
+    for repo, branch, name in ((CONTROL, "main", "control"), (CONTROL, "records", "records"), (REVIEW, "main", "review")): foreign(repo, branch, f"reader, {name}")
+    unread(CONTROL, "reader, control"); unread(REVIEW, "reader, review")
 def job():
     """The token that GitHub gives to the jobs of the control repository. It may continue `records`, nothing else."""
     protected(CONTROL, "main", "job, control"); settings(CONTROL, "job, control"); at = head(CONTROL, "records")
@@ -101,6 +117,6 @@ def job():
 
 
 if __name__ == "__main__":
-    {"uploader": uploader, "messenger": messenger, "job": job}[sys.argv[1]]()
+    {"uploader": uploader, "messenger": messenger, "reader": reader, "job": job}[sys.argv[1]]()
     print(f"\n{sys.argv[1]}: {'everything as expected' if not BAD else str(len(BAD)) + ' NOT AS EXPECTED: ' + '; '.join(BAD)}")
     raise SystemExit(1 if BAD else 0)

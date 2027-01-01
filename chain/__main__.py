@@ -1,16 +1,19 @@
 """python3 -m chain STEP      The steps that the workflows start, one per machine.
 
-  line           brings main and the stages to the workshop   a key only for the workshop
-  messages       orders, verdicts, questions                  control repository and messenger
-  collect IN     takes the next delivery                      control repository
+  line           brings main and the stages to the workshop   a key only for the workshop, reader
+  messages       orders, verdicts, questions                  control repository, messenger, reader
+  collect IN     takes the next delivery                      control repository, reader
   check IN OUT   checks it in the closed room                 no key at all; EXAMPLES names the file with the hidden examples
-  record OUT     notes the result                             control repository
+  record OUT     notes the result                             control repository, reader
   answered       an answer from the release page, "back", or the stop      control repository
-  upload         puts a released version into the target, or finishes an upload that broke off      the only step with the target's key
+  upload         puts a released version into the target, or finishes an upload that broke off      the only step with the target's key; control repository, reader
+
+Each key arrives as TOKEN_NAME. The reader may only read the workshop and the target; it is needed only if they are private.
 """
 import json, os, sys
 from pathlib import Path
 from .base import Broken, Refused
+from .github import UNSEEN
 
 
 def tell(name, value):
@@ -19,10 +22,14 @@ def tell(name, value):
     print(f"{name}: {value}")
 
 
+def lock_no_key(tokens):
+    if any(tokens.values()): raise SystemExit("a key lies on the machine that runs delivered code: nothing is checked")
+
+
 def main(step, *folders):
-    tokens = {k: os.environ.get(f"TOKEN_{k.upper()}", "") for k in ("control", "messenger", "target")}
+    tokens = {k: os.environ.pop(f"TOKEN_{k.upper()}", "") for k in ("control", "messenger", "target", "reader")}      # taken out, so that no program started from here inherits a key
     if step == "check":
-        if any(tokens.values()): raise SystemExit("a key lies on the machine that runs delivered code: nothing is checked")
+        lock_no_key(tokens)
         from .check import Check
         inbox, out = map(Path, folders); out.mkdir(parents=True, exist_ok=True); hidden = Path(os.environ["EXAMPLES"])
         c = Check(inbox, out / "work", scanners=os.environ.get("SCANNERS"), hidden=hidden); hidden.unlink(); result = c.run()      # nothing hidden is left when delivered code runs
@@ -51,7 +58,7 @@ def main(step, *folders):
         chain.notes.answer(issue["number"], f"Uploaded as {commit[:12]}." + (f" The stage is complete: pull request {request}." if request else "")); return tell("commit", commit)
     except Exception as e:
         # an issue can be read by everybody: only our own words go there, never the text of an unknown error, which could quote a key
-        kind = f"{type(e).__name__}: {e}" if isinstance(e, Broken) else type(e).__name__
+        kind = f"{type(e).__name__}: {e}" if isinstance(e, Broken) else UNSEEN if UNSEEN in str(e) else type(e).__name__
         said = f"Not accepted: {e}. Nothing was uploaded." if isinstance(e, Refused) else f"NOT STOPPED ({kind}). Try again, or switch off the workflows in the settings of this repository." if what == "stop" else f"This broke off ({kind}). Look at the release page: if an upload was at work, it asks there how to go on."
         try: chain.notes.answer(issue["number"], said)
         except Exception as x: print(f"the answer couldn't be written: {x}")

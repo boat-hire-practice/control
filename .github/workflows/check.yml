@@ -18,11 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { path: control, ref: main, persist-credentials: false }
+      - id: reader      # only if the repositories are private: may only read, and only what this job needs
+        if: vars.READER_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.READER_ID }}", private-key: "${{ secrets.READER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "${{ vars.TARGET }}", permission-contents: read }
       - id: messenger
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: workshop, permission-contents: write, permission-workflows: write }
       - name: Bring main and the stages into the workshop, never by force
-        env: { TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        env: { TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain line
 
   collect:
@@ -36,16 +40,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { path: control, ref: main, persist-credentials: false }
+      - id: reader
+        if: vars.READER_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.READER_ID }}", private-key: "${{ secrets.READER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,${{ vars.TARGET }}", permission-contents: read }
       - id: messenger
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,review", permission-contents: write }
       - name: Orders, verdicts and questions
-        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain messages
       - id: collect
         if: ${{ !cancelled() }}      # also when a message couldn't be brought
         name: Take the next delivery
-        env: { TOKEN_CONTROL: "${{ github.token }}" }
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain collect "$RUNNER_TEMP/in"
       - if: ${{ !cancelled() && steps.collect.outputs.order }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -88,12 +96,16 @@ jobs:
       - if: needs.check.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: out, path: "${{ runner.temp }}/out" }
+      - id: reader
+        if: vars.READER_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.READER_ID }}", private-key: "${{ secrets.READER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,${{ vars.TARGET }}", permission-contents: read }
       - name: Fetch the version anew, calculate its number and note the result
-        env: { TOKEN_CONTROL: "${{ github.token }}" }
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain record "$RUNNER_TEMP/out"
       - id: messenger
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with: { client-id: "${{ vars.MESSENGER_ID }}", private-key: "${{ secrets.MESSENGER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,review", permission-contents: write }
       - name: Tell the builder and ask the reviewer
-        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}" }
+        env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_MESSENGER: "${{ steps.messenger.outputs.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain messages

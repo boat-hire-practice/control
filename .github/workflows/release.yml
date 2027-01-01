@@ -1,5 +1,5 @@
 # Stations 4 and 5. The answer of the release page arrives as an issue. Anybody can open one, so the first job has no key for the
-# target. It listens only to the accounts named in the variable MEMBERS and in config.json, and only looks whether the signature is right. Only then does the second job start, and it checks everything again.
+# target, and none for reading either: it needs only the notes. It listens only to the accounts named in the variable MEMBERS and in config.json, and only looks whether the signature is right. Only then does the second job start, and it checks everything again.
 name: release
 on:
   issues: { types: [opened] }
@@ -31,10 +31,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { path: control, ref: main, persist-credentials: false }
+      - id: reader      # only if the repositories are private
+        if: vars.READER_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
+        with: { client-id: "${{ vars.READER_ID }}", private-key: "${{ secrets.READER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "workshop,${{ vars.TARGET }}", permission-contents: read }
       - id: uploader
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with: { client-id: "${{ vars.UPLOADER_ID }}", private-key: "${{ secrets.UPLOADER_KEY }}", owner: "${{ github.repository_owner }}", repositories: "${{ vars.TARGET }}", permission-contents: write, permission-pull-requests: write }
-      - env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_TARGET: "${{ steps.uploader.outputs.token }}" }
+      - env: { TOKEN_CONTROL: "${{ github.token }}", TOKEN_TARGET: "${{ steps.uploader.outputs.token }}", TOKEN_READER: "${{ steps.reader.outputs.token }}" }
         run: python3 -B -m chain upload
       - if: failure() && steps.uploader.outcome != 'success'      # nobody may wait for an answer that never comes
         env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ github.event.issue.number }}" }

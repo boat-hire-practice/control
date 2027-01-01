@@ -32,6 +32,14 @@ def unb64(text, most=20000):
     return base64.b64decode(text, validate=True)
 
 
+# ---- a key never stands in a text that somebody else can read
+def basic(token): return base64.b64encode(f"x-access-token:{token}".encode()).decode()      # the form in which git sends a key
+def hide(text, token):
+    """The text without this key, in both forms in which it travels. A server can write into its answer what we sent it."""
+    for form in (token, basic(token)) if token else (): text = text.replace(form, "(a key)")
+    return text
+
+
 def plain(name): return bool(name) and name.isprintable() and not name.startswith("/") and "\\" not in name and not {"", ".", ".."} & set(name.split("/"))
 def manifest(files):
     """One line per file, in a fixed order: content, right, name. The release page calculates the same text."""
@@ -86,10 +94,10 @@ ENV = {"PATH": "/usr/bin:/bin", "HOME": "/var/empty", "LC_ALL": "C.UTF-8", "GIT_
 GIT = ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.allow=never", "-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true", "-c", "gc.auto=0"]
 
 
-def git(folder, *args, way="file", ok=(0,), raw=False, seconds=120, more={}):
-    """way: how git may reach another repository, "file" (this machine) or "https"."""
+def git(folder, *args, way="file", ok=(0,), raw=False, seconds=120, more={}, hide=str):
+    """way: how git may reach another repository, "file" (this machine) or "https". more: only for this one process. hide: takes a key out of its error text, before that is cut."""
     r = subprocess.run([*GIT, "-c", f"protocol.{way}.allow=always", "-C", str(folder), *args], env={**ENV, **more}, stdin=subprocess.DEVNULL, capture_output=True, timeout=seconds)
-    if r.returncode not in ok: raise RuntimeError(f"git {args[0]}: {r.stderr.decode(errors='replace').strip()[-300:]}")
+    if r.returncode not in ok: raise RuntimeError(f"git {args[0]}: {hide(r.stderr.decode(errors='replace')).strip()[-300:]}")
     return r.stdout if raw else r.stdout.decode("utf-8", "strict")
 def new_repo(folder): git(folder.parent, "init", "-q", "--bare", "--template=", str(folder)); return folder
 def is_in(repo, old, new): return subprocess.run([*GIT, "-C", str(repo), "merge-base", "--is-ancestor", old, new], env=ENV, capture_output=True).returncode == 0

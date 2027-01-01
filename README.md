@@ -10,6 +10,8 @@ Fixed programs without AI that stand between building agents and a target reposi
 | `scanners/` | The free scanners and the container of the closed room, in fixed versions with fixed checksums |
 | `.github/workflows/` | One machine per station, each with only the rights it needs |
 
+**Public or private:** if `workshop`, `review`, the target and this repository are private, the programs read `workshop` and the target with a key of their own, `reader`, that may only read these two. Without the variable `READER_ID` everything is read without a key, as in public repositories. The machine that runs delivered code never gets a key, and refuses to work if one lies there. The release page can't read a private repository yet.
+
 The branch `records` is the memory: every decision is one commit. `config.json` names the repositories and the accounts that are listened to, `people.json` the devices that may release and what each may do.
 
 **Stop everything:** open an issue with the title `stop`, or use the link on the release page. Going on needs a biometric release.
