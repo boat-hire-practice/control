@@ -43,3 +43,15 @@ jobs:
       - if: failure() && steps.uploader.outcome != 'success'      # nobody may wait for an answer that never comes
         env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ github.event.issue.number }}" }
         run: gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "Nothing was uploaded. The machine for the upload got no key, so the lead has to look at this run. The version still waits, and this answer can be used again."
+
+  # A person has answered: go on at once, without waiting for GitHub's clock. Its only right is over the runs of this repository. It gets no key and runs none of our programs.
+  next:
+    needs: [answered, upload]
+    if: ${{ !cancelled() && needs.answered.result == 'success' && needs.answered.outputs.kind != 'stop' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: .
+        run: gh workflow run check.yml -R "$GITHUB_REPOSITORY" --ref main
