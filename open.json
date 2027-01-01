@@ -18,9 +18,9 @@
    "why": ""
   },
   "jackets": {
-   "failed": 1,
+   "failed": 2,
    "status": "open",
-   "why": "hidden example 12 of 13 gives a wrong result"
+   "why": "changed outside the order: src/prices.py"
   },
   "late-fee": {
    "failed": 2,
@@ -28,6 +28,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
