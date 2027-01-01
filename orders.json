@@ -74,9 +74,12 @@
  },
  "voucher": {
   "again": 0,
-  "at": 1798802877,
+  "at": 1798811737,
+  "commit": "acbec50c31de67dd9809910e37e05f0c034ba970",
   "failed": 0,
-  "status": "open",
-  "why": ""
+  "number": "6d34157e97085c37af6da582f1ad966fdc733a837cfdc5677624a39eb2ca0c0e",
+  "places": "a32c44b41652abc12270138eb325b7dfd0d322e1cab854373b9275add8aed204",
+  "status": "read",
+  "why": "READ FIRST  commit acbec50 (message): carries extra data: gpgsig"
  }
 }

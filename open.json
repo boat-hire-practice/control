@@ -29,10 +29,10 @@
   },
   "voucher": {
    "failed": 0,
-   "status": "open",
-   "why": ""
+   "status": "read",
+   "why": "READ FIRST  commit acbec50 (message): carries extra data: gpgsig"
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
