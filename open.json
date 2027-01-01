@@ -1,15 +1,5 @@
 {
- "asks": [
-  {
-   "about": {
-    "order": "voucher"
-   },
-   "id": "52c1b26fea8325d43a46b8e186e1bd97",
-   "kind": "read",
-   "number": "6d34157e97085c37af6da582f1ad966fdc733a837cfdc5677624a39eb2ca0c0e",
-   "until": 1798898150
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "bill": {
@@ -39,8 +29,8 @@
   },
   "voucher": {
    "failed": 0,
-   "status": "read",
-   "why": "READ FIRST  commit acbec50 (message): carries extra data: gpgsig"
+   "status": "open",
+   "why": ""
   }
  },
  "running": false,
