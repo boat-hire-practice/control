@@ -1,16 +1,5 @@
 {
- "asks": [
-  {
-   "about": {
-    "text": "{\n \"at\": 1798768426,\n \"failed\": 4,\n \"order\": \"jackets\",\n \"status\": \"stopped\",\n \"why\": \"STOP  src/jackets.py: hidden characters U+202E (line 9); READ FIRST  tests/test_jackets.py: a new test: does it test what it says?\"\n}",
-    "what": "jackets"
-   },
-   "id": "b747974f7fc8b08db5f238f1915faa73",
-   "kind": "go-on",
-   "number": "c2200da6bbe046e9f165cf58dd20ab556066b067bcafc926f50cffcf16245d89",
-   "until": 1798854833
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "bill": {
@@ -29,8 +18,8 @@
    "why": ""
   },
   "jackets": {
-   "failed": 4,
-   "status": "stopped",
+   "failed": 0,
+   "status": "open",
    "why": "STOP  src/jackets.py: hidden characters U+202E (line 9); READ FIRST  tests/test_jackets.py: a new test: does it test what it says?"
   },
   "late-fee": {
