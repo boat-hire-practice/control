@@ -19,8 +19,8 @@
   },
   "jackets": {
    "failed": 0,
-   "status": "open",
-   "why": ""
+   "status": "read",
+   "why": "READ FIRST  commit 870e277 (message): carries extra data: gpgsig"
   },
   "late-fee": {
    "failed": 2,
@@ -28,6 +28,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }

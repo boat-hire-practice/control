@@ -43,19 +43,19 @@
  },
  "jackets": {
   "again": 0,
-  "at": 1798799358,
+  "at": 1798799584,
   "broke": {},
   "commit": "870e27781a983c8131bea31fbe6e670c93d25af7",
   "failed": 0,
   "first": "870e27781a983c8131bea31fbe6e670c93d25af7",
-  "number": "b0d85bffbdc1a9895b688b154b9df3dbc6633a1d0ba7204395a721bd873a7446",
+  "number": "3f7b3eda2bfed2f51007088f6fd849f92d208d0cd5354a8fa9031885677a396c",
   "places": "6fb5f824b65836f574b860689536cd54cf2677b2e508f3d5ed331984eca6913c",
   "read": {
    "b0d85bffbdc1a9895b688b154b9df3dbc6633a1d0ba7204395a721bd873a7446": "6fb5f824b65836f574b860689536cd54cf2677b2e508f3d5ed331984eca6913c"
   },
   "redo": false,
-  "status": "open",
-  "why": ""
+  "status": "read",
+  "why": "READ FIRST  commit 870e277 (message): carries extra data: gpgsig"
  },
  "late-fee": {
   "again": 0,
