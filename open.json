@@ -4,7 +4,7 @@
  "orders": {
   "bill": {
    "failed": 0,
-   "status": "uploading",
+   "status": "done",
    "why": ""
   },
   "deposit": {
@@ -18,6 +18,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
