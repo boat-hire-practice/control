@@ -1,21 +1,11 @@
 {
- "asks": [
-  {
-   "about": {
-    "order": "bill"
-   },
-   "id": "8efe87605b873548d668f37dd1669c28",
-   "kind": "read",
-   "number": "88fe352e97bdae6f5f350b435b9ca74f3926847d7e3e566768dacdf84bd83ec8",
-   "until": 1798849009
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "bill": {
    "failed": 0,
-   "status": "read",
-   "why": "READ FIRST  tests/test_bill.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_bill.py: new or changed here: unittest.mock (line 40)\nREAD FIRST  commit 20c21c7 (message): carries extra data: gpgsig"
+   "status": "open",
+   "why": ""
   },
   "deposit": {
    "failed": 0,
