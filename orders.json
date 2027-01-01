@@ -74,7 +74,7 @@
  },
  "voucher": {
   "again": 0,
-  "at": 1798817706,
+  "at": 1798817814,
   "commit": "acbec50c31de67dd9809910e37e05f0c034ba970",
   "failed": 0,
   "first": "acbec50c31de67dd9809910e37e05f0c034ba970",
@@ -83,7 +83,7 @@
   "read": {
    "6d34157e97085c37af6da582f1ad966fdc733a837cfdc5677624a39eb2ca0c0e": "a32c44b41652abc12270138eb325b7dfd0d322e1cab854373b9275add8aed204"
   },
-  "status": "release",
+  "status": "uploading",
   "why": ""
  }
 }
