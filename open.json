@@ -1,15 +1,5 @@
 {
- "asks": [
-  {
-   "about": {
-    "order": "group"
-   },
-   "id": "e1fceb5e1f471c10ccd051b392b50095",
-   "kind": "release",
-   "number": "64d7e6ba80c76c2016cd5daf2dd6e1e13bc683b8576a6726039f74fc3b068c91",
-   "until": 1798883980
-  }
- ],
+ "asks": [],
  "notices": [],
  "orders": {
   "bill": {
@@ -24,7 +14,7 @@
   },
   "group": {
    "failed": 0,
-   "status": "release",
+   "status": "uploading",
    "why": ""
   },
   "jackets": {
@@ -38,6 +28,6 @@
    "why": ""
   }
  },
- "running": false,
+ "running": true,
  "stopped": false
 }
