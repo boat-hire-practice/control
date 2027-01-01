@@ -36,10 +36,11 @@
  },
  "jackets": {
   "again": 0,
-  "at": 1798767832,
-  "failed": 0,
+  "at": 1798767925,
+  "commit": "68420fc068939ff19e8b98a198ca98bebcfbbdee",
+  "failed": 1,
   "status": "open",
-  "why": ""
+  "why": "hidden example 12 of 13 gives a wrong result"
  },
  "late-fee": {
   "again": 0,

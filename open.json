@@ -18,9 +18,9 @@
    "why": ""
   },
   "jackets": {
-   "failed": 0,
+   "failed": 1,
    "status": "open",
-   "why": ""
+   "why": "hidden example 12 of 13 gives a wrong result"
   },
   "late-fee": {
    "failed": 2,
@@ -28,6 +28,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
