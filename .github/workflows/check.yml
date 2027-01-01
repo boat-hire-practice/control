@@ -1,7 +1,7 @@
 # Station 2 and the messenger. Every job is a fresh machine. The one that runs delivered code has no key and no right.
 name: check
 on:
-  # started by hand until the settings and the first runs are done; then this line comes in: schedule: [{ cron: "7,17,27,37,47,57 * * * *" }]
+  schedule: [{ cron: "7,17,27,37,47,57 * * * *" }]      # every ten minutes, or later if GitHub is busy
   workflow_dispatch:
 permissions: {}
 concurrency: { group: check, cancel-in-progress: false }
