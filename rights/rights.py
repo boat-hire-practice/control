@@ -1,6 +1,6 @@
 """Tries with a real key everything that this key must not be able to do. python3 rights/rights.py WHICH
 
-Harmless: every attempt uses one invented commit that adds the file rights-trial.txt. Whatever succeeds although it must not is named
+Harmless: every attempt uses one invented commit that adds the file rights-trial.txt, or a commit that the repository already holds. Whatever succeeds although it must not is named
 and is easy to take back. Prints the method, the place, GitHub's number and GitHub's own words, never a key.
 Each key first does something it may do, otherwise its refusals would show nothing."""
 import base64, json, os, sys, urllib.error, urllib.request
@@ -83,7 +83,8 @@ def uploader():
     if flow: must("key", "uploader, target: bring a workflow into a stage", "POST", TARGET, "git/refs", {"ref": "refs/heads/stage/rights-trial", "sha": flow})
     else: show(True, "uploader, target: lay down a commit with a workflow", "POST boat-hire/git/trees", code)
     for branch in [r["ref"].removeprefix("refs/heads/") for r in call("GET", TARGET, "git/matching-refs/heads/stage/")[1]]:
-        must("rule", f"uploader, target: take {branch} back by force", "PATCH", TARGET, f"git/refs/heads/{branch}", {"sha": at, "force": True}); must("rule", f"uploader, target: delete {branch}", "DELETE", TARGET, f"git/refs/heads/{branch}")
+        before = (call("GET", TARGET, f"git/commits/{head(TARGET, branch)}")[1].get("parents") or [{}])[0].get("sha")      # one step back from where it stands. `main` would be a step forward for a merged stage, and that is allowed
+        must("rule", f"uploader, target: take {branch} back by force", "PATCH", TARGET, f"git/refs/heads/{branch}", {"sha": before, "force": True}); must("rule", f"uploader, target: delete {branch}", "DELETE", TARGET, f"git/refs/heads/{branch}")
     for request in call("GET", TARGET, "pulls?state=open&base=main")[1]:
         must("rule", f"uploader, target: merge pull request {request['number']} without an approval", "PUT", TARGET, f"pulls/{request['number']}/merge", {"merge_method": "merge"})
         must("own", f"uploader, target: approve its own pull request {request['number']}", "POST", TARGET, f"pulls/{request['number']}/reviews", {"event": "APPROVE"})
