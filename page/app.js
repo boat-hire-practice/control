@@ -74,36 +74,76 @@ async function ordered(name) {
 async function last() {
   try {
     const r = await fetch(`${config.api ?? "https://api.github.com"}/repos/${config.control}/actions/workflows/check.yml/runs?branch=main&per_page=5`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store", credentials: "omit", redirect: "error" });
-    if (!r.ok) throw Error(); const run = (await r.json()).workflow_runs.find(x => x.status === "completed"); if (!run) return ["No check has run yet.", false];
+    if (!r.ok) throw Error(); const runs = (await r.json()).workflow_runs, run = runs.find(x => x.status === "completed"); if (!run) return ["No check has run yet.", false];
     const at = Date.parse(run.updated_at), when = new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
-    if (run.conclusion !== "success") return [`The last check (${when}) broke off. Until this is repaired, nothing new arrives here.`, true];
+    if (run.conclusion !== "success" && runs.some(x => x.status !== "completed")) return ["The next check is at work.", false];      // two machines met; the later one goes on
+    if (run.conclusion !== "success") return [`The last check (${when}) broke off. Until this is repaired, nothing new arrives here.`, true, Date.now() - at < 600000];
     if (run.event === "schedule" && Date.now() - at > 3600000) return [`No check has run since ${when}. Until this is repaired, nothing new arrives here.`, true];
     return [`Last check: ${when}`, false];
   } catch { return ["When the last check ran can't be seen at the moment.", false]; }
 }
 
-async function start(before = "") {
+/** What was handed in from this device and isn't answered yet: {question: {kind, name, link, at}}. It only changes what this page shows; whether an answer counts is decided at GitHub. */
+let memory = {};
+function sent() { try { memory = JSON.parse(localStorage.getItem("sent")) ?? {}; } catch { /* without storage it is remembered until the page is closed */ } return { ...memory }; }
+/** Fingerprints of the changes that were read on this device. So the page can say why a question comes again. It never answers one. */
+const readHere = () => { try { const l = JSON.parse(localStorage.getItem("read")); return Array.isArray(l) ? l : []; } catch { return []; } };
+function keep(all) { memory = all; try { localStorage.setItem("sent", JSON.stringify(all)); } catch { /* see above */ } }
+/** What became of the answers, in words. What is settled is forgotten, and so is what GitHub hasn't taken after twelve looks (four minutes): then the question can be answered again. */
+function settle(open) {
+  const all = sent(), says = [];
+  for (const [id, x] of Object.entries(all)) {
+    const now = open.orders?.[x.name]?.status, asks = open.asks.some(q => q.id === id), works = x.kind === "release" && now !== "done" && (now === "release" || open.running), late = !(Date.now() - x.at < (config.look ?? 20) * 12000);
+    if ((asks || works) && !late) continue;
+    says.push(asks ? `GitHub hasn't taken your answer for ${x.name}. You can give it again.` : works ? `${x.name} isn't released yet. Look again in a few minutes.` : x.kind !== "release" ? `Your answer for ${x.name} has arrived.` : now === "done" ? `${x.name} is released.` : `${x.name} wasn't released.`); delete all[id];
+  }
+  if (says.length) keep(all); return says;
+}
+async function start() {
   if (top !== self) throw Error("This page doesn't work inside another page.");
   config = await (await fetch("config.json", { cache: "no-store" })).json(); $("stop").href = issue("stop", "Stop everything.");
-  const [open, [ran, bad]] = await Promise.all([get("open.json"), last()]), n = open.asks.length, notices = [...(bad ? [ran] : []), ...(open.notices ?? [])]; looked = Date.now();
-  $("state").textContent = before + (open.stopped ? "Everything is stopped. " : "") + (n ? `${n} ${n === 1 ? "question waits" : "questions wait"} for you.` : "Nothing waits for you.") + (open.running ? " A run is at work." : "");
+  const [open, ran] = await Promise.all([get("open.json"), last()]); looked = Date.now(); draw(open, ran, settle(open)); follow();
+}
+let drawn = null;
+/** Shows how things stand. busy: a person is answering a question at the moment, and it stays as it is. */
+function draw(open, run, says = [], busy = false) {
+  drawn = [open, run]; let [ran, bad, justNow] = run; if (bad && justNow && open.running) [ran, bad] = ["An upload is at work. The next check follows it.", false];      // the check only made way for it
+  const all = sent(), waits = open.asks.filter(a => !all[a.id]), way = open.asks.filter(a => all[a.id]), n = waits.length, notices = [...(bad ? [ran] : []), ...(open.notices ?? [])];
+  $("state").textContent = [...says, open.stopped && "Everything is stopped.", n ? `${n} ${n === 1 ? "question waits" : "questions wait"} for you.` : !way.length && "Nothing waits for you.", way.length && `${n ? way.length : "Your"} answer${way.length === 1 ? " is" : "s are"} on the way.`, way.length && !n && "GitHub needs about a minute.", open.running && !way.length && "A run is at work."].filter(Boolean).join(" ");
   document.body.dataset.state = open.stopped ? "stopped" : n ? "waiting" : "calm";
   $("notices").replaceChildren(...notices.map(t => make("li", t))); $("notices").hidden = !notices.length; $("last").textContent = bad ? "" : ran;
-  $("list").replaceChildren(...open.asks.map(a => { const b = make("button", undefined, "ask"); b.type = "button"; b.append(make("strong", KINDS[a.kind][0]), make("span", a.about.order ?? a.about.what), make("small", `until ${until(a)}`)); b.onclick = () => show(a, b); return b; }));
-  const orders = Object.entries(open.orders ?? {}); $("orders").replaceChildren(...orders.map(([name, o]) => { const e = make("li"); e.dataset.status = o.status; e.append(make("strong", name), " ", make("span", STATUS[o.status] ?? o.status)); return e; })); $("orders-box").hidden = !orders.length;
-  $("list").hidden = $("question").hidden = true; if (n !== 1) $("list").hidden = false; else { show(open.asks[0], $("list").firstChild, true); }      // a single question needs no choice
+  const card = (a, tag, note) => { const b = make(tag, undefined, "ask"); b.append(make("strong", KINDS[a.kind][0]), make("span", a.about.order ?? a.about.what), make("small", note)); return b; };
+  const open1 = waits.map(a => { const b = card(a, "button", `until ${until(a)}`); b.type = "button"; b.onclick = () => show(a, b); if (busy && asked?.id === a.id) b.setAttribute("aria-current", "true"); return b; });
+  $("list").replaceChildren(...open1, ...way.map(a => { const b = card(a, "div", "handed in"), l = make("a", "GitHub didn't take it? Open the form again"); b.classList.add("sent"); l.href = all[a.id].link; l.target = "_blank"; l.rel = "noopener noreferrer"; b.append(l); return b; }));
+  const orders = Object.entries(open.orders ?? {}); $("orders").replaceChildren(...orders.map(([name, o]) => { const e = make("li"); e.dataset.status = o.status; const gone = way.some(a => a.about.order === name); if (gone) e.dataset.status = "sent"; e.append(make("strong", name), " ", make("span", gone ? "is handed in" : STATUS[o.status] ?? o.status)); return e; })); $("orders-box").hidden = !orders.length;
+  $("list").hidden = n === 1 && !way.length; if (busy) return;
+  turn++; chosen = asked = null; $("question").hidden = true; if (n === 1) show(waits[0], open1[0], true);      // a single question needs no choice
+}
+/** The person goes to GitHub with an answer: from now on this question counts as answered here, and the next one comes up. */
+function handIn(a, kind, link) {
+  if (kind === "read") try { localStorage.setItem("read", JSON.stringify([...readHere(), a.mark].slice(-50))); } catch { /* then it just doesn't say so */ }
+  keep({ ...sent(), [a.id]: { kind, name: a.about.order ?? a.about.what, link, at: Date.now() } }); draw(...drawn); scrollTo(0, 0); follow();
+}
+let following = 0;
+/** As long as an answer is on the way, the page looks by itself, more and more rarely. It sends nothing. GitHub allows 60 looks an hour. */
+async function follow() {
+  const mine = ++following, pause = ms => new Promise(r => setTimeout(r, ms));
+  for (const times of [1, 1, 1, 1.5, 3, 3, 4]) {
+    if (!Object.keys(sent()).length) return; await pause((config.look ?? 20) * 1000 * times); while (document.hidden) await pause(500); if (mine !== following) return;
+    try { const open = await get("open.json"); if (mine !== following) return; const says = settle(open); if (says.length) { const ran = await last(); if (mine === following) draw(open, ran, says, Boolean(asked && open.asks.some(q => q.id === asked.id))); } } catch { /* the next look may reach it */ }
+  }
 }
 function fail(e) { chosen = null; $("facts").replaceChildren(); $("files").replaceChildren(); $("places-box").hidden = $("review-box").hidden = $("way").hidden = $("proof").hidden = $("ordered").hidden = true; $("go").disabled = true; $("back-box").hidden = true; $("said").textContent = e.message; if ($("question").hidden) $("state").textContent = e.message; }
 /** Collects and checks everything first and shows it in one go. If another question was chosen in the meantime, nothing of this one appears. */
 async function show(a, button, byItself) {
   const mine = ++turn; chosen = null; asked = a; for (const b of $("list").children) b.removeAttribute("aria-current"); button.setAttribute("aria-current", "true");
   const [title, press, meaning] = KINDS[a.kind]; $("question").hidden = false; $("question").dataset.kind = a.kind; $("title").replaceChildren(make("span", `${title}: `, "unseen"), a.about.order ?? a.about.what); $("meaning").textContent = meaning; $("press").textContent = press; $("number").textContent = ""; $("go").hidden = false; $("way").hidden = $("proof").hidden = $("ordered").hidden = true;
-  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = $("again").hidden = true; $("link").hidden = false; $("then").textContent = THEN; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = true; $("places-box").hidden = $("review-box").hidden = true;
-  try { const s = await collect(a); if (mine !== turn) return; s.show(); $("read-box").hidden = a.kind !== "read"; chosen = { ...a, seal: s.seal }; ready(); if (!byItself) $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
+  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = true; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = true; $("places-box").hidden = $("review-box").hidden = true;
+  try { const s = await collect(a); if (mine !== turn) return; s.show(); $("read-box").hidden = a.kind !== "read"; chosen = { ...a, seal: s.seal, mark: s.mark }; if (a.kind === "read" && readHere().includes(s.mark)) $("meaning").textContent = "You have read the same changes before. Since then the stage or the checks have moved on, so your word is needed once more."; ready(); if (!byItself) $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
   if (mine === turn) { $("back-box").hidden = a.kind === "go-on"; backLink(); }      // also when something can't be shown: a "no" is always possible
 }
 async function collect(a) {
-  const steps = [], fact = (k, v, cls) => steps.push(() => $("facts").append(make("dt", k), make("dd", v, cls))); let seal = a.number;
+  const steps = [], fact = (k, v, cls) => steps.push(() => $("facts").append(make("dt", k), make("dd", v, cls))); let seal = a.number, mark;
   if (a.until * 1000 < Date.now()) throw Error("This question is too old. A new one comes by itself.");
   if (a.kind === "go-on") {
     if (await sha(a.about.text) !== a.number) throw Error("The reason doesn't fit the question."); steps.push(() => $("files").append(make("h3", "Why it waits"), make("pre", a.about.text)));
@@ -112,7 +152,8 @@ async function collect(a) {
     if (v.order !== a.about.order) throw Error("The question is about another order.");
     if (a.kind === "release" && v.review !== "CLEAN") throw Error("The reviewer hasn't found it clean.");
     seal = await sealOf(a.number, v);
-    const sides = files.map(f => compare(f.old, f.new)), many = sign => sides.reduce((n, r) => n + r.filter(([s, l], i) => s === sign && (l || i < r.length - 1)).length, 0);
+    const sides = files.map(f => compare(f.old, f.new)); mark = await sha(JSON.stringify([a.about.order, files.map((f, i) => [f.name, f.right, sides[i].filter(([s]) => s !== " ")]), v.findings.map(f => f.replace(/\(line \d+/g, "(line"))]));
+    const many = sign => sides.reduce((n, r) => n + r.filter(([s, l], i) => s === sign && (l || i < r.length - 1)).length, 0);
     steps.push(() => { $("number").textContent = a.number.match(/.{8}/g).join(" "); $("proof").hidden = false; $("way").replaceChildren(...WAY[a.kind].map((w, i) => { const e = make("li", w); if (i === HERE[a.kind]) e.setAttribute("aria-current", "step"); return e; })); $("way").hidden = false; });
     if (order) steps.push(() => { $("ordered-title").textContent = order.title; $("ordered-text").textContent = order.text; $("ordered").open = false; $("ordered").hidden = false; });
     fact("Stage", v.stage); fact("Files", String(files.length)); fact("Lines", `+${many("+")} \u2212${many("-")}`);
@@ -125,9 +166,8 @@ async function collect(a) {
       body.append(...rows(sides[i], i, new Set(v.findings.filter(t => t.replace(/^READ FIRST\s+/, "").startsWith(`${f.name}: `)).map(lineOf)))); steps.push(() => $("files").append(box));
     }
   }
-  fact("Valid until", until(a)); return { seal, show: () => steps.forEach(s => s()) };
+  fact("Valid until", until(a)); return { seal, mark, show: () => steps.forEach(s => s()) };
 }
-const THEN = "One step is left. At GitHub, press the green button once and change nothing there. Then come back here.";
 const lineOf = t => Number(t.match(/\(line (\d+)/)?.[1] ?? 0);
 /** A note of the check: where (one tap goes there), what, the line itself, and what it means. */
 function place(t, files, sides) {
@@ -157,20 +197,8 @@ $("sign").onsubmit = async e => {
     $("said").textContent = ""; $("go").hidden = $("read-box").hidden = true; $("hand-in").hidden = false; $("link").focus();
   } catch (x) { $("said").textContent = x.name === "NotAllowedError" ? "Nothing was released. The device didn't confirm it." : x.message; }
 };
-/** After the handing in, the page looks by itself whether the answer has arrived, and says so. It sends nothing. */
-async function watch(a) {
-  const mine = turn, name = a.about.order ?? a.about.what, pause = (config.look ?? 20) * 1000, done = $("list").querySelector("[aria-current]"); $("then").textContent = "Handed in? Then there is nothing more to do here. This page looks by itself whether your answer has arrived."; $("link").hidden = true; $("again").hidden = false; $("again-link").href = $("link").href;
-  if (done && !done.disabled) { done.disabled = true; done.lastChild.textContent = "handed in, GitHub is looking at it"; } if ($("list").querySelector("button:not(:disabled)")) $("then").textContent += " The next question is above.";
-  for (let i = 0; i < 20; i++) {
-    await new Promise(r => setTimeout(r, pause)); if (mine !== turn) return; if (document.hidden) { i--; continue; }
-    let open; try { open = await get("open.json"); } catch { continue; } if (mine !== turn) return;
-    const now = open.orders?.[a.about.order]?.status;
-    if (open.asks.some(q => q.id === a.id) || a.kind === "release" && now === "release" || open.running && now !== "done") continue;
-    chosen = asked = null; turn++; $("question").hidden = true; scrollTo(0, 0); return start(a.kind === "release" ? now === "done" ? `${name} is released. ` : `${name} wasn't released. ` : `Your answer for ${name} has arrived. `).catch(fail);
-  }
-  $("then").textContent = "Nothing has arrived yet. The answer to your release stands at GitHub, under it.";
-}
-$("link") && ($("link").onclick = () => { if (chosen) setTimeout(watch, 0, chosen); });      // afterwards, so that the browser follows the link first
+$("link") && ($("link").onclick = () => { const a = chosen, link = $("link").href; if (a) setTimeout(handIn, 0, a, a.kind, link); });      // afterwards, so that the browser follows the link first
+$("back") && ($("back").onclick = () => { const a = asked, link = $("back").getAttribute("href"); if (a && link) setTimeout(handIn, 0, a, "back", link); });
 /** Whoever comes back to the page sees how things stand now. A question that is open stays as it is. */
 document.addEventListener("visibilitychange", () => { if ($("state") && !document.hidden && !chosen && looked && Date.now() - looked > 60000) start().catch(fail); });
 if ($("state")) start().catch(fail);
