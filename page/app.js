@@ -98,7 +98,7 @@ function fail(e) { chosen = null; $("facts").replaceChildren(); $("files").repla
 async function show(a, button, byItself) {
   const mine = ++turn; chosen = null; asked = a; for (const b of $("list").children) b.removeAttribute("aria-current"); button.setAttribute("aria-current", "true");
   const [title, press, meaning] = KINDS[a.kind]; $("question").hidden = false; $("question").dataset.kind = a.kind; $("title").replaceChildren(make("span", `${title}: `, "unseen"), a.about.order ?? a.about.what); $("meaning").textContent = meaning; $("press").textContent = press; $("number").textContent = ""; $("go").hidden = false; $("way").hidden = $("proof").hidden = $("ordered").hidden = true;
-  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = true; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = true; $("places-box").hidden = $("review-box").hidden = true;
+  $("go").disabled = true; $("said").textContent = ""; $("hand-in").hidden = $("back-box").hidden = $("again").hidden = true; $("link").hidden = false; $("then").textContent = THEN; $("back-box").open = false; $("reason").value = ""; $("files").replaceChildren(); $("facts").replaceChildren(); $("read").checked = false; $("read-box").hidden = true; $("places-box").hidden = $("review-box").hidden = true;
   try { const s = await collect(a); if (mine !== turn) return; s.show(); $("read-box").hidden = a.kind !== "read"; chosen = { ...a, seal: s.seal }; ready(); if (!byItself) $("question").focus(); } catch (e) { if (mine === turn) fail(e); }
   if (mine === turn) { $("back-box").hidden = a.kind === "go-on"; backLink(); }      // also when something can't be shown: a "no" is always possible
 }
@@ -127,6 +127,7 @@ async function collect(a) {
   }
   fact("Valid until", until(a)); return { seal, show: () => steps.forEach(s => s()) };
 }
+const THEN = "One step is left. At GitHub, press the green button once and change nothing there. Then come back here.";
 const lineOf = t => Number(t.match(/\(line (\d+)/)?.[1] ?? 0);
 /** A note of the check: where (one tap goes there), what, the line itself, and what it means. */
 function place(t, files, sides) {
@@ -158,7 +159,8 @@ $("sign").onsubmit = async e => {
 };
 /** After the handing in, the page looks by itself whether the answer has arrived, and says so. It sends nothing. */
 async function watch(a) {
-  const mine = turn, name = a.about.order ?? a.about.what, pause = (config.look ?? 20) * 1000; $("then").textContent = "This page looks by itself whether your answer has arrived."; $("link").textContent = "Open GitHub again"; $("link").classList.add("quiet");
+  const mine = turn, name = a.about.order ?? a.about.what, pause = (config.look ?? 20) * 1000, done = $("list").querySelector("[aria-current]"); $("then").textContent = "Handed in? Then there is nothing more to do here. This page looks by itself whether your answer has arrived."; $("link").hidden = true; $("again").hidden = false; $("again-link").href = $("link").href;
+  if (done && !done.disabled) { done.disabled = true; done.lastChild.textContent = "handed in, GitHub is looking at it"; } if ($("list").querySelector("button:not(:disabled)")) $("then").textContent += " The next question is above.";
   for (let i = 0; i < 20; i++) {
     await new Promise(r => setTimeout(r, pause)); if (mine !== turn) return; if (document.hidden) { i--; continue; }
     let open; try { open = await get("open.json"); } catch { continue; } if (mine !== turn) return;
@@ -168,7 +170,7 @@ async function watch(a) {
   }
   $("then").textContent = "Nothing has arrived yet. The answer to your release stands at GitHub, under it.";
 }
-$("link") && ($("link").onclick = () => { if (chosen) watch(chosen); });
+$("link") && ($("link").onclick = () => { if (chosen) setTimeout(watch, 0, chosen); });      // afterwards, so that the browser follows the link first
 /** Whoever comes back to the page sees how things stand now. A question that is open stays as it is. */
 document.addEventListener("visibilitychange", () => { if ($("state") && !document.hidden && !chosen && looked && Date.now() - looked > 60000) start().catch(fail); });
 if ($("state")) start().catch(fail);
