@@ -1,7 +1,7 @@
 {
  "bill": {
   "again": 0,
-  "at": 1798763176,
+  "at": 1798763360,
   "commit": "20c21c7ade67f6b9d1a36d260cfba783e7888f3d",
   "failed": 0,
   "first": "20c21c7ade67f6b9d1a36d260cfba783e7888f3d",
@@ -10,7 +10,7 @@
   "read": {
    "88fe352e97bdae6f5f350b435b9ca74f3926847d7e3e566768dacdf84bd83ec8": "2ae81c624beb0af34cdd74db6b8cf808ca9d4df501552ee85478ce484f783fb6"
   },
-  "status": "review",
+  "status": "release",
   "why": ""
  },
  "deposit": {

@@ -4,7 +4,7 @@
  "orders": {
   "bill": {
    "failed": 0,
-   "status": "review",
+   "status": "release",
    "why": ""
   },
   "deposit": {
