@@ -19,7 +19,7 @@
   },
   "jackets": {
    "failed": 0,
-   "status": "open",
+   "status": "review",
    "why": ""
   },
   "late-fee": {
@@ -28,6 +28,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
