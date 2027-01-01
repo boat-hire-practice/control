@@ -2,6 +2,11 @@
  "asks": [],
  "notices": [],
  "orders": {
+  "bill": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
+  },
   "deposit": {
    "failed": 0,
    "status": "done",

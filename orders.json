@@ -1,4 +1,11 @@
 {
+ "bill": {
+  "again": 0,
+  "at": 1798762355,
+  "failed": 0,
+  "status": "open",
+  "why": ""
+ },
  "deposit": {
   "again": 0,
   "at": 1798737621,
