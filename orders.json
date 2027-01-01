@@ -43,13 +43,15 @@
  },
  "jackets": {
   "again": 0,
-  "at": 1798768493,
+  "at": 1798797662,
   "broke": {},
-  "commit": "f29ed00b9c661c4124caeb26b7259b65451186ca",
+  "commit": "870e27781a983c8131bea31fbe6e670c93d25af7",
   "failed": 0,
+  "number": "b0d85bffbdc1a9895b688b154b9df3dbc6633a1d0ba7204395a721bd873a7446",
+  "places": "6fb5f824b65836f574b860689536cd54cf2677b2e508f3d5ed331984eca6913c",
   "redo": false,
-  "status": "open",
-  "why": "STOP  src/jackets.py: hidden characters U+202E (line 9); READ FIRST  tests/test_jackets.py: a new test: does it test what it says?"
+  "status": "read",
+  "why": "READ FIRST  commit 870e277 (message): carries extra data: gpgsig"
  },
  "late-fee": {
   "again": 0,
