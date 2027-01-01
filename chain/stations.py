@@ -38,7 +38,7 @@ class Chain:
         if v.has("STOP.json"): raise Refused("the emergency stop is on")
     def lock_running(self, v, *which):
         for w in which:
-            if v.has(f"{w}.json"): raise Refused(f"another {w} is at work or didn't end properly")
+            if r := v.get(f"{w}.json"): raise (Busy if time.time() - r.get("at", 0) <= STALE[w] else Refused)(f"another {w} is at work or didn't end properly")
 
     # ---- where new work continues
     def of_stage(self, stage): return [n for n, o in self.orders.items() if o["stage"] == stage]

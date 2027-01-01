@@ -18,6 +18,7 @@ PROTECTED = re.compile(r"(^|/)(\.github|\.claude|\.codex|\.agents|\.cursor|\.gem
 
 
 class Refused(Exception): "No. Nothing is changed."
+class Busy(Refused): "Another machine is at work. Nothing is wrong: after it, the next check starts by itself."
 class Failed(Refused): "The work itself is wrong: it goes back to the builder and counts as a failed attempt."
 class Again(Refused): "Not the fault of the work: it has to be delivered or checked again, and it doesn't count."
 class Trouble(Refused): "A tool or the network didn't work. The same delivery is looked at once more by itself, then a person is asked."

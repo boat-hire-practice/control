@@ -12,7 +12,7 @@ Each key arrives as TOKEN_NAME. The reader may only read the workshop and the ta
 """
 import json, os, sys
 from pathlib import Path
-from .base import Broken, Refused
+from .base import Broken, Busy, Refused
 from .github import UNSEEN
 
 
@@ -40,7 +40,10 @@ def main(step, *folders):
     if step == "messages":
         if bad := chain.messages(): raise Refused(" ".join(bad))
         return tell("messages", "done")
-    if step == "collect": Path(folders[0]).mkdir(parents=True, exist_ok=True); return tell("order", chain.collect(folders[0]) or "")
+    if step == "collect":
+        Path(folders[0]).mkdir(parents=True, exist_ok=True)
+        try: return tell("order", chain.collect(folders[0]) or "")
+        except Busy as e: print(f"{e}: this one makes way, the next check takes it"); return tell("order", "")      # no fault. A mark that is too old stays one, and the page asks a person
     if step == "record": return tell("verdict", chain.record(folders[0]))
     issue = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["issue"]; chain.lock_member(issue["user"]["id"])      # read from the file, never put into a command
     if step not in ("answered", "upload"): raise SystemExit(__doc__)
