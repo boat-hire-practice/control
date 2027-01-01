@@ -29,7 +29,7 @@
   },
   "voucher": {
    "failed": 0,
-   "status": "review",
+   "status": "release",
    "why": ""
   }
  },
