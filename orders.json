@@ -71,5 +71,12 @@
   },
   "status": "done",
   "why": ""
+ },
+ "voucher": {
+  "again": 0,
+  "at": 1798802877,
+  "failed": 0,
+  "status": "open",
+  "why": ""
  }
 }

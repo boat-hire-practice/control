@@ -26,6 +26,11 @@
    "failed": 2,
    "status": "done",
    "why": ""
+  },
+  "voucher": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
   }
  },
  "running": false,
