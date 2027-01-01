@@ -14,7 +14,7 @@
   },
   "group": {
    "failed": 0,
-   "status": "open",
+   "status": "review",
    "why": ""
   },
   "jackets": {
@@ -28,6 +28,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
