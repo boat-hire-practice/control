@@ -12,6 +12,16 @@
    "status": "done",
    "why": ""
   },
+  "group": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
+  },
+  "jackets": {
+   "failed": 0,
+   "status": "open",
+   "why": ""
+  },
   "late-fee": {
    "failed": 2,
    "status": "done",

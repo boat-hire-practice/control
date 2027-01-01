@@ -27,6 +27,20 @@
   "status": "done",
   "why": ""
  },
+ "group": {
+  "again": 0,
+  "at": 1798767832,
+  "failed": 0,
+  "status": "open",
+  "why": ""
+ },
+ "jackets": {
+  "again": 0,
+  "at": 1798767832,
+  "failed": 0,
+  "status": "open",
+  "why": ""
+ },
  "late-fee": {
   "again": 0,
   "at": 1798741276,
