@@ -9,15 +9,6 @@
    "kind": "go-on",
    "number": "c2200da6bbe046e9f165cf58dd20ab556066b067bcafc926f50cffcf16245d89",
    "until": 1798854833
-  },
-  {
-   "about": {
-    "order": "group"
-   },
-   "id": "f63ea5fbe185f63b013e5534445804cc",
-   "kind": "read",
-   "number": "64d7e6ba80c76c2016cd5daf2dd6e1e13bc683b8576a6726039f74fc3b068c91",
-   "until": 1798854586
   }
  ],
  "notices": [],
@@ -34,8 +25,8 @@
   },
   "group": {
    "failed": 0,
-   "status": "read",
-   "why": "READ FIRST  tests/test_group.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_group.py: new or changed here: unittest.mock (line 46)\nREAD FIRST  commit 0aeedf7 (message): carries extra data: gpgsig"
+   "status": "open",
+   "why": ""
   },
   "jackets": {
    "failed": 4,
