@@ -39,11 +39,11 @@
  },
  "jackets": {
   "again": 0,
-  "at": 1798768325,
-  "commit": "81fbb773dc82a6561f6ce819757cede3ca08677f",
-  "failed": 3,
-  "status": "open",
-  "why": "hidden example 12 of 13 gives a wrong result"
+  "at": 1798768426,
+  "commit": "f29ed00b9c661c4124caeb26b7259b65451186ca",
+  "failed": 4,
+  "status": "stopped",
+  "why": "STOP  src/jackets.py: hidden characters U+202E (line 9); READ FIRST  tests/test_jackets.py: a new test: does it test what it says?"
  },
  "late-fee": {
   "again": 0,
