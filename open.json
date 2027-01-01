@@ -28,9 +28,9 @@
    "why": "READ FIRST  tests/test_group.py: new or changed here: import of unittest.mock (line 3)\nREAD FIRST  tests/test_group.py: new or changed here: unittest.mock (line 46)\nREAD FIRST  commit 0aeedf7 (message): carries extra data: gpgsig"
   },
   "jackets": {
-   "failed": 2,
+   "failed": 3,
    "status": "open",
-   "why": "changed outside the order: src/prices.py"
+   "why": "hidden example 12 of 13 gives a wrong result"
   },
   "late-fee": {
    "failed": 2,
@@ -38,6 +38,6 @@
    "why": ""
   }
  },
- "running": true,
+ "running": false,
  "stopped": false
 }
